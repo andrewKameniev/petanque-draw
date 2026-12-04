@@ -25,7 +25,7 @@ import { replaceTeamInCompetition, TeamReplacementError } from '@/services/team-
 import { isClubCompetition, ClubEncounterError, CLUB_ERROR } from '@/services/club-encounter';
 import { planClubCompetitionChange } from '@/services/club-competition';
 import { planTournamentBWithdrawal } from '@/services/tournament-b-withdrawal';
-import { GRAND_ROUND_ROBIN } from '@/services/tournament-systems';
+import { GRAND_ROUND_ROBIN, GRAND_ROUND_ROBIN_MAX_SCORE } from '@/services/tournament-systems';
 import { drawGrandRoundRobinMatches } from '@/services/draw';
 import { createFinishedMatchResult } from '@/services/results';
 
@@ -628,7 +628,12 @@ export const useMainStore = defineStore('main', {
         return false;
       }
       const games = [drawGrandRoundRobinMatches(data.teams)];
-      const preferences = { ...data.preferences, playOffEnabled: false, timeLimitEnabled: false };
+      const preferences = {
+        ...data.preferences,
+        playOffEnabled: false,
+        timeLimitEnabled: false,
+        maxScore: GRAND_ROUND_ROBIN_MAX_SCORE,
+      };
       try {
         await this._syncPaths({
           [`${prefix}system`]: GRAND_ROUND_ROBIN,
@@ -651,7 +656,7 @@ export const useMainStore = defineStore('main', {
       if (!this.user?.uid || data?.system !== GRAND_ROUND_ROBIN || data.tournamentIsFinished) return false;
       const game = data.games?.[0]?.[gameIndex];
       if (!game) return false;
-      const result = createFinishedMatchResult(game, scores, data.preferences.maxScore, new Date().toISOString());
+      const result = createFinishedMatchResult(game, scores, GRAND_ROUND_ROBIN_MAX_SCORE, new Date().toISOString());
       if (!result) return false;
       try {
         await this._syncPaths({ [`${prefix}games/0/${gameIndex}`]: result });

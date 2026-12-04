@@ -26,7 +26,7 @@
       v-if="editingMatch && canEdit"
       :game="editingMatch"
       :title="scoreAction(editingMatch)"
-      :max-score="tournament.preferences.maxScore"
+      :max-score="maxScore"
       :saving="saving"
       @close="closeEditor"
       @save="saveResult"
@@ -39,6 +39,7 @@ import { defineAsyncComponent } from 'vue';
 import { mapActions } from 'pinia';
 import { useMainStore } from '@/stores/main';
 import PublicGameCard from '@/components/partials/PublicGameCard.vue';
+import { GRAND_ROUND_ROBIN_MAX_SCORE } from '@/services/tournament-systems';
 
 const EditResultModal = defineAsyncComponent(() => import('@/components/partials/EditResultModal.vue'));
 
@@ -50,7 +51,13 @@ export default {
     readOnly: { type: Boolean, default: true },
   },
   data() {
-    return { query: '', editingIndex: null, editorTrigger: null, saving: false };
+    return {
+      query: '',
+      editingIndex: null,
+      editorTrigger: null,
+      saving: false,
+      maxScore: GRAND_ROUND_ROBIN_MAX_SCORE,
+    };
   },
   computed: {
     matches() {

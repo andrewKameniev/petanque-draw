@@ -200,7 +200,7 @@
       <span class="setup-card__hint">{{ $t('tir.juniorHint') }}</span>
     </div>
 
-    <div v-if="!isClub && tournament.system !== 'tir'" class="setup-card__field">
+    <div v-if="!isClub && !isGrandRoundRobin && tournament.system !== 'tir'" class="setup-card__field">
       <label class="setup-card__checkbox">
         <input type="checkbox" v-model="tournament.useRating" />
         {{ $t('teams.useTeamRating') }}
@@ -435,7 +435,7 @@
         <span class="setup-card__hint">{{ $t('modals.technicalScoreHint') }}</span>
       </div>
 
-      <div v-if="!isClub" class="setup-card__field">
+      <div v-if="!isClub && !isGrandRoundRobin" class="setup-card__field">
         <label class="setup-card__label">{{ $t('modals.maxScore') }}</label>
         <input class="setup-card__input" type="number" v-model="tournament.preferences.maxScore" min="1" />
         <span class="setup-card__hint">{{ $t('modals.maxScoreHint') }}</span>

@@ -39,12 +39,21 @@ describe('Grand Round Robin', () => {
     store = useMainStore();
     store.user = { uid: 'owner' };
     store.currentTournamentIndex = 'league';
-    store.tournaments.league = { name: 'Monthly League', main: createTournamentData({ teams }) };
+    store.tournaments.league = {
+      name: 'Monthly League',
+      main: createTournamentData({ teams, preferences: { maxScore: 21 } }),
+    };
   });
 
   it('generates all matches and saves and corrects scores out of order through the editor', async () => {
     const wrapper = mount(Tournament, { global: { ...global, plugins: [pinia] } });
+    await wrapper.get('.setup-card__collapse-toggle').trigger('click');
+    const setup = wrapper.get('.setup-card--system');
+    expect(setup.text()).toContain('teams.useTeamRating');
+    expect(setup.text()).toContain('modals.maxScore');
     await wrapper.get('[data-testid="radio-system-grand-round-robin"]').setValue(true);
+    expect(setup.text()).not.toContain('teams.useTeamRating');
+    expect(setup.text()).not.toContain('modals.maxScore');
     const generate = wrapper.get('[data-testid="btn-draw-first-round"]');
     expect(generate.text()).toContain('grandRoundRobin.start');
     await generate.trigger('click');
@@ -54,6 +63,7 @@ describe('Grand Round Robin', () => {
     const tournament = store.activeTournament;
     const matches = tournament.games[0];
     expect(tournament).toMatchObject({ system: GRAND_ROUND_ROBIN, tournamentIsStarted: true, roundIsActive: false });
+    expect(tournament.preferences.maxScore).toBe(13);
     expect(tournament.games).toHaveLength(1);
     expect(new Set(matches.map(({ team_1, team_2 }) => [team_1, team_2].sort().join('/'))).size).toBe(10);
     expect(matches.every(({ team_1, team_2 }) => team_1 !== team_2 && team_2 !== 'Technical')).toBe(true);
@@ -66,6 +76,7 @@ describe('Grand Round Robin', () => {
     await cards().at(-1).get('button').trigger('click');
     const inputs = () => wrapper.findAll('.edit-result input');
     await vi.waitFor(() => expect(inputs()).toHaveLength(2));
+    expect(inputs().map((input) => input.attributes('max'))).toEqual(['13', '13']);
     const save = () => wrapper.get('.edit-result__btn--save').trigger('click');
     await inputs()[0].setValue('13');
     await save();
@@ -110,6 +121,7 @@ describe('Grand Round Robin', () => {
   it('allows a shared scorer to save a result and keeps the spectator list read-only', async () => {
     store.selectGrandRoundRobin();
     await store.startGrandRoundRobin();
+    store.activeTournament.preferences.maxScore = 21;
     store.user = { uid: 'scorer' };
     store.currentTournament._ownerUid = 'owner';
     store.userTournamentMap.league = { role: 'scorer', ownerUid: 'owner' };

@@ -286,6 +286,8 @@ export default {
     resultUpdated: 'Resultado actualizado, clasificación recalculada',
   },
   ranking: {
+    compactView: 'Compacta',
+    fullView: 'Completa',
     ranking: 'Clasificación',
     after: 'después de',
     round: 'ronda',

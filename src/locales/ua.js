@@ -305,6 +305,8 @@ export default {
     resultUpdated: 'Результат оновлено, таблицю перераховано',
   },
   ranking: {
+    compactView: 'Компактна',
+    fullView: 'Повна',
     ranking: 'Таблиця',
     after: 'після',
     round: 'раунду',

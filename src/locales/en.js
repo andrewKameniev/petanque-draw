@@ -285,6 +285,8 @@ export default {
     resultUpdated: 'Result updated, standings recalculated',
   },
   ranking: {
+    compactView: 'Compact',
+    fullView: 'Full',
     ranking: 'Ranking',
     after: 'after',
     round: 'round',

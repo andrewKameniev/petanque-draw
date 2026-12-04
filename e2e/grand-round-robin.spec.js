@@ -57,6 +57,13 @@ test('Grand Round Robin publishes out-of-order results without advancing a round
     await expect(publicCards.last()).toContainText('13 : 0');
     await publicPage.locator('#tab-ranking').click();
     await expect(publicPage.locator('#table-ranking tbody tr').first()).toContainText('Delta');
+    await publicPage.setViewportSize({ width: 390, height: 844 });
+    await publicPage.getByRole('button', { name: 'Full', exact: true }).click();
+    const matrix = publicPage.getByRole('region', { name: 'Full', exact: true });
+    await expect(matrix.getByRole('columnheader', { name: 'Echo', exact: true })).toBeVisible();
+    await expect(matrix.getByRole('row').filter({ hasText: 'Delta' }).filter({ hasText: '13 : 0' })).toHaveCount(1);
+    await publicPage.getByRole('button', { name: 'Compact', exact: true }).click();
+    await expect(publicPage.locator('#table-ranking')).toBeVisible();
   } finally {
     await cleanupOwnedTournament(tournamentId);
   }

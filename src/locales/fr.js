@@ -287,6 +287,8 @@ export default {
     resultUpdated: 'Résultat mis à jour, classement recalculé',
   },
   ranking: {
+    compactView: 'Compacte',
+    fullView: 'Complète',
     ranking: 'Classement',
     after: 'après',
     round: 'tour',

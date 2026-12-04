@@ -90,7 +90,17 @@ describe('Ranking finished-tournament table selection', () => {
   it.each([false, true])(
     'switches Grand Round Robin from a compact ranking to a match matrix when finished=%s',
     async (finished) => {
-      const teams = [...rankingTeams[0], { title: 'Charlie', wins: 0, pointsPlus: 0, pointsMinus: 0, players: [] }];
+      const teams = [
+        {
+          ...rankingTeams[0][0],
+          players: [
+            { surname: 'Петренко', name: 'Іван', avatar_url: '/avatar.webp' },
+            { surname: 'Коваль', name: 'Ірина' },
+          ],
+        },
+        rankingTeams[0][1],
+        { title: 'Charlie', wins: 0, pointsPlus: 0, pointsMinus: 0, players: [] },
+      ];
       const tournament = {
         system: 'grandRoundRobin',
         tournamentIsFinished: finished,
@@ -101,12 +111,18 @@ describe('Ranking finished-tournament table selection', () => {
       const wrapper = mountRanking({ tournament, teamsRanking: teams });
       const [compact, full] = wrapper.findAll('.ranking-view-options button');
       expect(compact.attributes('aria-pressed')).toBe('true');
-      expect(wrapper.find('#table-ranking').exists()).toBe(true);
+      expect(wrapper.get('#table-ranking tbody tr').text()).toContain('Alpha');
+      expect(wrapper.find('#table-ranking .player-chip').exists()).toBe(false);
 
       await full.trigger('click');
       expect(full.attributes('aria-pressed')).toBe('true');
       expect(wrapper.find('#table-ranking').exists()).toBe(false);
       const matrix = wrapper.get('.grand-round-robin-matrix');
+      const captain = matrix.get('tbody tr .player-chip');
+      expect(captain.get('img').attributes('src')).toBe('/avatar.webp');
+      expect(captain.findAll('.player-chip__name > span').map((part) => part.text())).toEqual(['Петренко', 'Іван']);
+      await captain.get('img').trigger('error');
+      expect(captain.find('.player-chip__avatar-placeholder').exists()).toBe(true);
       const columns = matrix.findAll('thead th').slice(2, 5);
       expect(columns.map((column) => column.text())).toEqual(['Alpha', 'Bravo', 'Charlie']);
       const cells = matrix.findAll('tbody tr').map((row) =>

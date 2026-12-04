@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  formatTeamRating,
   getActiveRound,
   getCadragePlaceRange,
   getPhaseLabel,
@@ -19,6 +20,20 @@ import {
 function tournament(overrides = {}) {
   return { system: 'swiss', games: [], teams: [], preferences: {}, ...overrides };
 }
+
+describe('formatTeamRating', () => {
+  it.each([
+    [123.456, 'ua', '123,46'],
+    ['75.5', 'en', '75.50'],
+    [0, 'fr', '0,00'],
+    [10.005, 'es', '10,01'],
+    [undefined, 'en', '—'],
+    ['', 'en', '—'],
+    ['unknown', 'en', '—'],
+  ])('formats %s for %s as %s', (value, locale, expected) => {
+    expect(formatTeamRating(value, locale)).toBe(expected);
+  });
+});
 
 describe('getActiveRound', () => {
   it('returns 1 for no games', () => {

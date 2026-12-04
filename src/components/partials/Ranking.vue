@@ -313,7 +313,7 @@
                   <td v-if="!isGrandRoundRobin" align="center">{{ team.smallBuhgolts }}</td>
                   <td align="center" class="nowrap">{{ team.pointsPlus }} : {{ team.pointsMinus }}</td>
                   <td v-if="tournament.useRating" align="center">
-                    <span class="rating-badge">{{ team.rating }}</span>
+                    <span class="rating-badge">{{ formatRating(team.rating) }}</span>
                   </td>
                 </tr>
               </tbody>
@@ -399,7 +399,7 @@
                 <td v-if="!isGrandRoundRobin" align="center">{{ team.smallBuhgolts }}</td>
                 <td align="center" class="nowrap">{{ team.pointsPlus }} : {{ team.pointsMinus }}</td>
                 <td v-if="tournament.useRating" align="center">
-                  <span class="rating-badge">{{ team.rating }}</span>
+                  <span class="rating-badge">{{ formatRating(team.rating) }}</span>
                 </td>
               </tr>
             </tbody>
@@ -451,7 +451,7 @@
                 </td>
                 <td align="center" class="nowrap">{{ team.pointsPlus }} : {{ team.pointsMinus }}</td>
                 <td v-if="tournament.useRating" align="center">
-                  <span class="rating-badge">{{ team.rating }}</span>
+                  <span class="rating-badge">{{ formatRating(team.rating) }}</span>
                 </td>
               </tr>
             </tbody>
@@ -574,7 +574,15 @@
                   }"
                 >
                   <td>{{ index + 1 }}</td>
-                  <td>{{ isForProtocol ? teamTitles[team.title] : team.title }}</td>
+                  <td>
+                    <PlayerChip
+                      v-if="isGrandRoundRobin"
+                      :player="grandRoundRobinRowPlayer(team)"
+                      :show-badges="false"
+                      stacked-name
+                    />
+                    <template v-else>{{ isForProtocol ? teamTitles[team.title] : team.title }}</template>
+                  </td>
                   <td
                     v-for="(opponent, indexOpponent) in group"
                     :key="indexOpponent"
@@ -648,12 +656,14 @@ import { mapState, mapActions } from 'pinia';
 import { useMainStore } from '@/stores/main';
 import { tournamentOrgsService } from '@/services/db';
 import Modal from '@/components/Modal';
+import PlayerChip from '@/components/partials/PlayerChip.vue';
+import { formatTeamRating } from '@/services/tournament-presentation';
 
 const RESULT_ACTION_EMAILS = new Set(['ancam1987@gmail.com', 'nemo15.alex@gmail.com']);
 
 export default {
   name: 'Ranking',
-  components: { Copy, Check, Grid3x3, List, Upload, Trophy, Modal },
+  components: { Copy, Check, Grid3x3, List, Upload, Trophy, Modal, PlayerChip },
   props: [
     'tournament',
     'rankingTeams',
@@ -705,6 +715,13 @@ export default {
   },
   methods: {
     ...mapActions(useMainStore, ['showMessage']),
+    formatRating(rating) {
+      return formatTeamRating(rating, this.$i18n?.locale);
+    },
+    grandRoundRobinRowPlayer(team) {
+      const player = team.players?.[0];
+      return player?.surname || player?.name ? player : { ...player, surname: team.title };
+    },
     isPrizeHighlighted(index) {
       const prefs = this.tournament.preferences;
       if ((prefs?.playOffEnabled || this.tournament.playOff) && index < prefs?.playOffTeams) return true;
@@ -1112,8 +1129,8 @@ export default {
   position: sticky;
   inset-inline-start: 0;
   z-index: 1;
-  min-width: 9rem;
-  max-width: 11rem;
+  min-width: 12rem;
+  max-width: 14rem;
   overflow-wrap: anywhere;
   background: var(--color-surface);
 }

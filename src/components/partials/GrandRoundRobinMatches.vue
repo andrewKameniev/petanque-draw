@@ -154,6 +154,14 @@ export default {
 </script>
 
 <style scoped>
+.match-filters .select.is-fullwidth:not(.is-multiple, .is-loading)::after {
+  border-color: var(--color-text-secondary);
+}
+
+.match-filters .select.is-fullwidth:has(select:disabled)::after {
+  border-color: var(--color-text-muted);
+}
+
 .match-filters {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

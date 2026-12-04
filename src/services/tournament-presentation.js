@@ -120,6 +120,18 @@ export function getTournamentExtras(tournament) {
   return { time, cochonettes };
 }
 
+export function formatTeamRating(rating, locale = 'en') {
+  if (typeof rating !== 'number' && (typeof rating !== 'string' || !rating.trim())) return '—';
+  const value = Number(rating);
+  if (!Number.isFinite(value)) return '—';
+
+  return value.toLocaleString(locale === 'ua' ? 'uk' : locale, {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+    useGrouping: false,
+  });
+}
+
 export function splitTournamentMessage(message) {
   if (!message) return [];
   return message.split('\n').filter((l) => l.trim());

@@ -27,6 +27,8 @@ Configuration options available before and during the tournament.
 New tournaments start with rating enabled. Existing tournaments keep their saved
 setting. Older records without the setting load with rating disabled.
 
+Team ratings display two decimal places using the current language’s decimal separator. Pairing and ranking calculations use the stored precision.
+
 ### Playoff Settings
 
 | Setting         | Default | Purpose                                           |

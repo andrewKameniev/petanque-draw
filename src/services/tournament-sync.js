@@ -7,6 +7,7 @@ import {
   replaceTournamentGroup,
 } from '@/services/tournament-record';
 import { createPublicTournamentWriter } from '@/services/public-tournament-projection';
+import { GRAND_ROUND_ROBIN } from '@/services/tournament-systems';
 
 const MAIN_PATHS = [
   'system',
@@ -18,6 +19,7 @@ const MAIN_PATHS = [
   'preferences',
   'roundIsActive',
   'roundTimer',
+  'tournamentIsStarted',
   'tournamentIsFinished',
   'playOff',
   'playoff',
@@ -41,6 +43,8 @@ const MAIN_PATHS = [
 ];
 
 const LEGACY_SIMPLE_PATHS = [
+  'system',
+  'tournamentIsStarted',
   'tirParticipants',
   'tirRound',
   'tirR2Participants',
@@ -67,7 +71,6 @@ const LEGACY_SIMPLE_PATHS = [
 ];
 
 const GROUP_B_EXTRA_PATHS = [
-  'tournamentIsStarted',
   'isCadrage',
   'useRating',
   'poulesRound',
@@ -367,7 +370,9 @@ export function createTournamentSyncRuntime(store, dependencies = {}) {
   function applyCompetitionValue(path, value, localCompetition, prefix) {
     if (!localCompetition || value === undefined) return;
     if (path === 'games') {
-      if (value === null || (value && localCompetition.games)) {
+      if (localCompetition.system === GRAND_ROUND_ROBIN) {
+        localCompetition.games = value || [];
+      } else if (value === null || (value && localCompetition.games)) {
         if (value && value.length !== localCompetition.games.length) localCompetition.games = value;
         else mergeGames(localCompetition, { games: value }, mergeOptions(prefix));
       }

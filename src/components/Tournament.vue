@@ -46,7 +46,9 @@
         v-model:playoffTimeLimitEnabled="playoffTimeLimitEnabled"
         :is-tournament-b="isActiveTournamentB"
         :show-remove="!isActiveTournamentB || isOwnerOrAdmin"
+        :starting="startingGrandRoundRobin"
         @draw="drawFirstRound"
+        @select-grand-round-robin="selectGrandRoundRobin"
         @remove="requestRemoval"
       />
 
@@ -138,9 +140,14 @@
             <div v-else class="mb-5 mt-5">{{ $t('common.please') }} {{ $t('teams.addTeamMessage') }}</div>
           </template>
         </div>
+        <GrandRoundRobinMatches
+          v-if="activeTab === 'games' && isGrandRoundRobin"
+          :tournament="tournament"
+          :read-only="!user"
+        />
         <Games
           ref="games"
-          v-if="activeTab === 'games'"
+          v-else-if="activeTab === 'games'"
           :active-tournament="tournament"
           :rankingTeams="activeViewRankingTeams"
           :activeRound="activeViewRound"
@@ -241,7 +248,7 @@
               @click="showRevertFinishConfirm = true"
             >
               <Undo2 :size="16" />
-              {{ $t('teams.revertLastRound') }}
+              {{ $t(isGrandRoundRobin ? 'grandRoundRobin.reopen' : 'teams.revertLastRound') }}
             </button>
             <button
               v-if="(tournament.playOff?.length || tournament.cadrage?.length) && !tournament.tournamentIsFinished"
@@ -310,7 +317,7 @@
     />
     <ConfirmDialog
       v-if="showFinishConfirm"
-      :message="$t('teams.finishTournamentConfirm')"
+      :message="$t(isGrandRoundRobin ? 'grandRoundRobin.finishConfirm' : 'teams.finishTournamentConfirm')"
       :confirm-label="$t('teams.finishTournament')"
       :cancel-label="$t('common.cancel')"
       confirm-test-id="btn-confirm-finish"
@@ -322,8 +329,8 @@
     />
     <ConfirmDialog
       v-if="showRevertFinishConfirm"
-      :message="$t('teams.revertLastRoundConfirm')"
-      :confirm-label="$t('teams.revertLastRound')"
+      :message="$t(isGrandRoundRobin ? 'grandRoundRobin.reopenConfirm' : 'teams.revertLastRoundConfirm')"
+      :confirm-label="$t(isGrandRoundRobin ? 'grandRoundRobin.reopen' : 'teams.revertLastRound')"
       :cancel-label="$t('common.cancel')"
       confirm-test-id="btn-confirm-revert-round"
       @confirm="
@@ -422,6 +429,7 @@ import ClubRosterSetup from '@/components/clubs/ClubRosterSetup.vue';
 import { isClubCompetition, clubAbsenceGame } from '@/services/club-encounter';
 import { validateClubCompetitionStart } from '@/services/club-competition';
 import TournamentNav from '@/components/ui/TournamentNav.vue';
+import { GRAND_ROUND_ROBIN } from '@/services/tournament-systems';
 import {
   getPlayoffPlaces,
   getCombinedTotal,
@@ -438,6 +446,7 @@ import {
 } from '@/services/tournament-record';
 
 const Bracket = defineAsyncComponent(() => import('./partials/Bracket.vue'));
+const GrandRoundRobinMatches = defineAsyncComponent(() => import('./partials/GrandRoundRobinMatches.vue'));
 
 export default {
   name: 'Tournament',
@@ -464,6 +473,7 @@ export default {
       tirJunior: false,
       playoffTimeLimitEnabled: true,
       pendingClubImport: null,
+      startingGrandRoundRobin: false,
       pinnedState: localStorage.getItem('petanqueDrawPinned'),
     };
   },
@@ -537,6 +547,8 @@ export default {
       'initTournamentB',
       'addTournamentBTeams',
       'replaceTournamentTeam',
+      'selectGrandRoundRobin',
+      'startGrandRoundRobin',
     ]),
     async onRemoveTournamentB() {
       this.showRemoveBConfirm = false;
@@ -773,6 +785,10 @@ export default {
     },
     revertLastRound() {
       this.revertFinishTournament();
+      if (this.isGrandRoundRobin) {
+        this.activeTab = 'games';
+        return;
+      }
       if (this.tournament.playOff?.length || this.tournament.cadrage?.length) {
         this.activeTab = 'games';
         this.$nextTick(() => {
@@ -1035,7 +1051,7 @@ export default {
         this.addTeamToStore(item);
       });
     },
-    drawFirstRound() {
+    async drawFirstRound() {
       try {
         validateClubCompetitionStart(this.tournament);
       } catch (error) {
@@ -1044,6 +1060,16 @@ export default {
           text: this.$t(`club.errors.${error.code}`),
           type: 'error',
         });
+        return;
+      }
+      if (this.isGrandRoundRobin) {
+        if (this.startingGrandRoundRobin) return;
+        this.startingGrandRoundRobin = true;
+        try {
+          if (await this.startGrandRoundRobin()) this.activeTab = 'games';
+        } finally {
+          this.startingGrandRoundRobin = false;
+        }
         return;
       }
       if (this.tournament.system === 'tir') {
@@ -1248,6 +1274,9 @@ export default {
     },
   },
   computed: {
+    isGrandRoundRobin() {
+      return this.tournament.system === GRAND_ROUND_ROBIN;
+    },
     isClub() {
       return isClubCompetition(this.tournament);
     },
@@ -1285,6 +1314,13 @@ export default {
       return getTeamsRanking(this.tournament, this.activeViewRound);
     },
     tabs() {
+      if (this.isGrandRoundRobin) {
+        return [
+          { id: 'teams', label: this.$t('teams.teams'), icon: Users },
+          { id: 'games', label: this.$t('grandRoundRobin.matches'), icon: Grid3x3 },
+          { id: 'ranking', label: this.$t('teams.ranking'), icon: Trophy },
+        ];
+      }
       if (this.tournament.system === 'tir') {
         return [
           { id: 'teams', label: this.$t('teams.teams'), icon: Users },
@@ -1378,6 +1414,7 @@ export default {
   },
   components: {
     Bracket,
+    GrandRoundRobinMatches,
     ClubRosterSetup,
     TournamentNav,
     Undo2,

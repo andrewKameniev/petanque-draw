@@ -8,32 +8,37 @@
     >
       <IconPin :size="22" :fill="isPinned ? 'currentColor' : 'none'" />
     </button>
-    <template v-if="editing">
-      <div class="inline-name-edit-wrapper">
-        <div class="inline-name-edit">
-          <input
-            ref="nameInput"
-            class="inline-name-input"
-            :class="{ 'inline-name-input--error': nameError }"
-            v-model="editValue"
-            @keyup.enter="saveName"
-            @keyup.escape="cancelEdit"
-            @input="nameError = false"
-          />
-          <button class="inline-name-btn inline-name-btn--save" @click="saveName" :title="$t('common.change')">
-            <Check :size="18" />
-          </button>
-          <button class="inline-name-btn inline-name-btn--cancel" @click="cancelEdit" :title="$t('common.cancel')">
-            <X :size="18" />
-          </button>
+    <div class="tournament-name">
+      <template v-if="editing">
+        <div class="inline-name-edit-wrapper">
+          <div class="inline-name-edit">
+            <input
+              ref="nameInput"
+              class="inline-name-input"
+              :class="{ 'inline-name-input--error': nameError }"
+              v-model="editValue"
+              @keyup.enter="saveName"
+              @keyup.escape="cancelEdit"
+              @input="nameError = false"
+            />
+            <button class="inline-name-btn inline-name-btn--save" @click="saveName" :title="$t('common.change')">
+              <Check :size="18" />
+            </button>
+            <button class="inline-name-btn inline-name-btn--cancel" @click="cancelEdit" :title="$t('common.cancel')">
+              <X :size="18" />
+            </button>
+          </div>
+          <span v-if="nameError" class="inline-name-error">{{ $t('modals.tournamentNameRequired') }}</span>
         </div>
-        <span v-if="nameError" class="inline-name-error">{{ $t('modals.tournamentNameRequired') }}</span>
-      </div>
-    </template>
-    <template v-else>
-      <strong :class="{ pointer: editable }" @click="startEdit"> {{ name }}</strong>
-    </template>
-    <span v-if="tournamentStarted" class="is-size-5 is-capitalized">({{ system }})</span>
+      </template>
+      <template v-else>
+        <strong :class="{ pointer: editable }" @click="startEdit"> {{ name }}</strong>
+      </template>
+      <span v-if="tournamentStarted && isGrandRoundRobin" class="tournament-name__subtitle">
+        {{ $t('teams.grandRoundRobin') }}
+      </span>
+    </div>
+    <span v-if="tournamentStarted && !isGrandRoundRobin" class="is-size-5 is-capitalized">({{ system }})</span>
     <span v-if="isTest" class="test-badge">Test</span>
   </div>
 </template>
@@ -41,6 +46,7 @@
 <script>
 import { IconPin } from '@/components/icons';
 import { Check, X } from 'lucide-vue-next';
+import { GRAND_ROUND_ROBIN } from '@/services/tournament-systems';
 
 export default {
   name: 'TournamentHeader',
@@ -60,6 +66,11 @@ export default {
       editValue: '',
       nameError: false,
     };
+  },
+  computed: {
+    isGrandRoundRobin() {
+      return this.system === GRAND_ROUND_ROBIN;
+    },
   },
   methods: {
     startEdit() {
@@ -97,6 +108,19 @@ export default {
   justify-content: center;
   gap: 0.5rem;
   padding-bottom: 0.5rem;
+}
+
+.tournament-name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.tournament-name__subtitle {
+  display: block;
+  margin-top: 0.25rem;
+  color: var(--color-text-muted);
+  font-size: 0.95rem;
+  line-height: 1.35;
 }
 
 .inline-name-edit {
@@ -177,6 +201,7 @@ export default {
 }
 
 .pin-btn {
+  flex-shrink: 0;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -201,6 +226,7 @@ export default {
 }
 
 .test-badge {
+  flex-shrink: 0;
   padding: 0.2rem 0.6rem;
   font-size: 0.75rem;
   font-weight: 700;

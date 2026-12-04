@@ -9,9 +9,11 @@
       'match-item--in-progress': isInProgress,
       'match-item--finished': isFinished,
       'match-item--upcoming': isUpcoming,
+      'public-game-card--no-lane': hideLane,
     }"
   >
     <span
+      v-if="!hideLane"
       class="match-lane-left"
       :class="{
         'match-lane-left--active': isInProgress,
@@ -70,6 +72,9 @@
         <span class="score-history__score">{{ entry.s1 }}-{{ entry.s2 }}</span>
       </span>
     </div>
+    <div v-if="$slots.actions" class="match-status-badge">
+      <slot name="actions" />
+    </div>
   </div>
 </template>
 
@@ -88,6 +93,7 @@ export default {
     game: { type: Object, required: true },
     showStatus: { type: Boolean, default: true },
     laneNumber: { type: [Number, String], default: '' },
+    hideLane: { type: Boolean, default: false },
     highlightedTeam: { type: String, default: '' },
     teamClubMap: { type: Object, default: () => ({}) },
     streamUrls: { type: Array, default: null },

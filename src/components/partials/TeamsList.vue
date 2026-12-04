@@ -86,7 +86,7 @@
                   >
                 </div>
                 <span v-if="tournament.useRating" class="rating-badge"
-                  ><Star :size="12" />{{ team.rating ? Number(team.rating).toFixed(2) : '—' }}</span
+                  ><Star :size="12" />{{ formatRating(team.rating) }}</span
                 >
                 <button
                   v-if="hasGamesStarted"
@@ -177,9 +177,7 @@
               />
             </td>
             <td class="td-100" v-if="tournament.useRating">
-              <span class="rating-badge"
-                ><Star :size="12" />{{ team.rating ? Number(team.rating).toFixed(2) : '—' }}</span
-              >
+              <span class="rating-badge"><Star :size="12" />{{ formatRating(team.rating) }}</span>
             </td>
           </tr>
         </table>
@@ -242,7 +240,7 @@
               >
             </div>
             <span v-if="tournament.useRating" class="rating-badge"
-              ><Star :size="12" />{{ team.rating ? Number(team.rating).toFixed(2) : '—' }}</span
+              ><Star :size="12" />{{ formatRating(team.rating) }}</span
             >
             <button
               v-if="hasGamesStarted"
@@ -339,9 +337,7 @@
           </td>
           <td v-else-if="hasTeamDetails(team)" class="is-hidden-mobile"></td>
           <td class="td-100" v-if="tournament.useRating">
-            <span class="rating-badge"
-              ><Star :size="12" />{{ team.rating ? Number(team.rating).toFixed(2) : '—' }}</span
-            >
+            <span class="rating-badge"><Star :size="12" />{{ formatRating(team.rating) }}</span>
           </td>
           <td
             class="td-50"
@@ -380,6 +376,7 @@ import { Users, X, Star, ChevronDown } from 'lucide-vue-next';
 import ClubRosterSetup from '@/components/clubs/ClubRosterSetup.vue';
 import { isClubCompetition } from '@/services/club-encounter';
 import PlayerChip from '@/components/partials/PlayerChip.vue';
+import { formatTeamRating } from '@/services/tournament-presentation';
 
 const ParticipantGames = defineAsyncComponent(() => import('@/components/partials/ParticipantGames.vue'));
 
@@ -536,6 +533,9 @@ export default {
     },
   },
   methods: {
+    formatRating(rating) {
+      return formatTeamRating(rating, this.$i18n?.locale);
+    },
     ...mapActions(useMainStore, ['removeTeam', 'withdrawTournamentBTeam']),
     canWithdrawTeam(team) {
       return Boolean(

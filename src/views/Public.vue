@@ -179,8 +179,9 @@
           }"
         >
           <div v-if="activeTab === 'round'">
+            <GrandRoundRobinMatches v-if="isGrandRoundRobin" :tournament="activeTournamentView" />
             <TeamPlayoff
-              v-if="activeTournamentView?.teamPlayoff"
+              v-else-if="activeTournamentView?.teamPlayoff"
               :active-tournament="activeTournamentView"
               :read-only="true"
             />
@@ -350,9 +351,11 @@ import { resolveTournamentSource } from '@/services/tournament-ref';
 import PageLoader from '@/components/ui/PageLoader.vue';
 import PublicPageShell from '@/components/ui/PublicPageShell.vue';
 import TournamentNav from '@/components/ui/TournamentNav.vue';
+import { GRAND_ROUND_ROBIN } from '@/services/tournament-systems';
 
 const Ranking = defineAsyncComponent(() => import('@/components/partials/Ranking.vue'));
 const Results = defineAsyncComponent(() => import('@/components/partials/Results.vue'));
+const GrandRoundRobinMatches = defineAsyncComponent(() => import('@/components/partials/GrandRoundRobinMatches.vue'));
 const TeamsList = defineAsyncComponent(() => import('@/components/partials/TeamsList.vue'));
 const PlayOff = defineAsyncComponent(() => import('@/components/partials/PlayOff.vue'));
 const DoubleElimination = defineAsyncComponent(() => import('@/components/partials/DoubleElimination.vue'));
@@ -375,6 +378,7 @@ export default {
     TeamPlayoff,
     TeamsList,
     Results,
+    GrandRoundRobinMatches,
     Ranking,
     TeamSearch,
     TirPublicView,
@@ -459,6 +463,9 @@ export default {
     },
   },
   computed: {
+    isGrandRoundRobin() {
+      return this.activeTournamentView?.system === GRAND_ROUND_ROBIN;
+    },
     tabs() {
       const t = this.activeTournamentView;
       const isPlayoffOnly = t?.system === 'playoff' || (t?.playOff && !t?.games?.length);
@@ -467,6 +474,7 @@ export default {
         let roundLabel;
         if (t?.playOff || t?.teamPlayoff) roundLabel = this.$t('games.playOff');
         else if (t?.cadrage) roundLabel = this.$t('games.cadrage');
+        else if (this.isGrandRoundRobin) roundLabel = this.$t('grandRoundRobin.matches');
         else roundLabel = `${this.$t('common.round')} ${this.activeRound}`;
         list.push({ id: 'round', label: roundLabel, icon: PlayCircle });
       }
@@ -477,11 +485,12 @@ export default {
       if (!isPlayoffOnly) {
         list.push({ id: 'ranking', label: this.$t('teams.ranking'), icon: TrophyIcon });
       }
-      list.push({ id: 'results', label: this.$t('teams.results'), icon: List });
+      if (!this.isGrandRoundRobin) list.push({ id: 'results', label: this.$t('teams.results'), icon: List });
       return list;
     },
     showCurrentRound() {
       const t = this.activeTournamentView;
+      if (this.isGrandRoundRobin) return !!t.games?.[0]?.length;
       if (this.isDoubleElimination) return true;
       if (t?.cadrage && !t.tournamentIsFinished) return true;
       if ((t?.playOff || t?.teamPlayoff) && !t.tournamentIsFinished && t.system !== 'tir') return true;

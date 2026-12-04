@@ -25,6 +25,9 @@ import { replaceTeamInCompetition, TeamReplacementError } from '@/services/team-
 import { isClubCompetition, ClubEncounterError, CLUB_ERROR } from '@/services/club-encounter';
 import { planClubCompetitionChange } from '@/services/club-competition';
 import { planTournamentBWithdrawal } from '@/services/tournament-b-withdrawal';
+import { GRAND_ROUND_ROBIN, GRAND_ROUND_ROBIN_MAX_SCORE } from '@/services/tournament-systems';
+import { drawGrandRoundRobinMatches } from '@/services/draw';
+import { createFinishedMatchResult } from '@/services/results';
 
 export const SUPER_ADMIN_EMAIL = 'nemo15.alex@gmail.com';
 
@@ -605,6 +608,64 @@ export const useMainStore = defineStore('main', {
     changeDrawType(value) {
       const { data } = this._getTarget();
       data.useRating = value;
+    },
+    selectGrandRoundRobin() {
+      const { data } = this._getTarget();
+      if (this.isOwnerOrAdmin && data && !data.games?.length && !isClubCompetition(data)) {
+        data.system = GRAND_ROUND_ROBIN;
+      }
+    },
+    async startGrandRoundRobin() {
+      const { data, prefix } = this._getTarget();
+      if (
+        !this.user?.uid ||
+        !this.isOwnerOrAdmin ||
+        data?.system !== GRAND_ROUND_ROBIN ||
+        data.games?.length ||
+        !(data.teams?.length >= 3) ||
+        isClubCompetition(data)
+      ) {
+        return false;
+      }
+      const games = [drawGrandRoundRobinMatches(data.teams)];
+      const preferences = {
+        ...data.preferences,
+        playOffEnabled: false,
+        timeLimitEnabled: false,
+        maxScore: GRAND_ROUND_ROBIN_MAX_SCORE,
+      };
+      try {
+        await this._syncPaths({
+          [`${prefix}system`]: GRAND_ROUND_ROBIN,
+          [`${prefix}games`]: games,
+          [`${prefix}preferences`]: preferences,
+          [`${prefix}roundIsActive`]: false,
+          [`${prefix}tournamentIsStarted`]: true,
+        });
+      } catch {
+        return false;
+      }
+      if (!data.games?.length) data.games = games;
+      data.preferences = preferences;
+      data.roundIsActive = false;
+      data.tournamentIsStarted = true;
+      return true;
+    },
+    async saveGrandRoundRobinResult(gameIndex, scores) {
+      const { data, prefix } = this._getTarget();
+      if (!this.user?.uid || data?.system !== GRAND_ROUND_ROBIN || data.tournamentIsFinished) return false;
+      const game = data.games?.[0]?.[gameIndex];
+      if (!game) return false;
+      const result = createFinishedMatchResult(game, scores, GRAND_ROUND_ROBIN_MAX_SCORE, new Date().toISOString());
+      if (!result) return false;
+      try {
+        await this._syncPaths({ [`${prefix}games/0/${gameIndex}`]: result });
+      } catch {
+        return false;
+      }
+      // A live snapshot may already have applied this result or a later edit.
+      if (data.games?.[0]?.[gameIndex] === game) data.games[0][gameIndex] = result;
+      return true;
     },
     startRound() {
       const { data, prefix } = this._getTarget();

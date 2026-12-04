@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { buildPublicTournamentSubscriptionPlan, createLiveTournamentSource } from '@/services/live-tournament';
 import { createPublicTournamentProjection } from '@/services/public-tournament-projection';
 import { normalizeTournamentRecord } from '@/services/tournament-record';
+import { GRAND_ROUND_ROBIN } from '@/services/tournament-systems';
 import { makeClubTournament, clubMatchAfterSingles } from '../../tests/fixtures/club-competition';
 
 vi.mock('@/firebase', () => ({ database: {} }));
@@ -400,6 +401,24 @@ describe('public phase-aware listener decisions', () => {
 });
 
 describe('public phase-aware canonical fallback runtime', () => {
+  it('keeps the full Grand Round Robin match list subscribed before and after finishing', async () => {
+    const target = { type: 'firebase', ownerUid: 'owner', tournamentId: 'round-robin' };
+    const record = normalizedGroupTournament({ system: GRAND_ROUND_ROBIN, groups: null, roundIsActive: false });
+    const setup = createPathHarness([{ source: target, record }]);
+    const { source } = await startCanonicalPublicSource(setup, target);
+
+    const fixtures = setup.activeRegistration(target, 'main/games', VALUE);
+    expect(fixtures).toBeDefined();
+    expect(competitionData(source.getState().record).games).toEqual(record.main.games);
+    await source.setSelection({ tab: 'round', group: 'A' });
+    record.main.tournamentIsFinished = true;
+    setup.emit(target, 'main/tournamentIsFinished');
+    expect(competitionData(source.getState().record).tournamentIsFinished).toBe(true);
+    expect(setup.activeRegistration(target, 'main/games', VALUE)).toBe(fixtures);
+    expect(setup.activeRegistration(target, 'main/roundTimer', VALUE)).toBeUndefined();
+    source.stop();
+  });
+
   it('shows club rosters and individual playoff scores when the projection lacks club data', async () => {
     const target = { type: 'firebase', ownerUid: 'owner', tournamentId: 'club-playoff' };
     const tournament = makeClubTournament();

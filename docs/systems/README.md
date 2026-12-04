@@ -5,13 +5,14 @@ belong in services and their tests; these documents describe observable policy.
 
 ## Core formats
 
-| Format                 | Canonical document          |
-| ---------------------- | --------------------------- |
-| Swiss                  | [Swiss](./swiss.md)         |
-| Groups / round-robin   | [Groups](./groups.md)       |
-| Barrage / poules       | [Barrage](./barrage.md)     |
-| Supermele              | [Supermele](./supermele.md) |
-| TIR precision shooting | [TIR](./tir.md)             |
+| Format                 | Canonical document                          |
+| ---------------------- | ------------------------------------------- |
+| Swiss                  | [Swiss](./swiss.md)                         |
+| Groups / round-robin   | [Groups](./groups.md)                       |
+| Grand Round Robin      | [Grand Round Robin](./grand-round-robin.md) |
+| Barrage / poules       | [Barrage](./barrage.md)                     |
+| Supermele              | [Supermele](./supermele.md)                 |
+| TIR precision shooting | [TIR](./tir.md)                             |
 
 ## Elimination and combined flows
 

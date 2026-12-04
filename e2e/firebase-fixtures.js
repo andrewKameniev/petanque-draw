@@ -137,6 +137,7 @@ export async function cleanupOwnedTournament(tournamentId) {
     remove(ref(client.db, `${client.uid}/saved/${tournamentId}`)),
     remove(ref(client.db, `users/${client.uid}/tournaments/${tournamentId}`)),
     remove(ref(client.db, `tokens/${client.uid}/${tournamentId}`)),
+    remove(ref(client.db, `publicTournaments/${client.uid}/${tournamentId}`)),
   ]);
 }
 

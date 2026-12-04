@@ -6,6 +6,7 @@ Detailed documentation for each system is in [docs/systems/](./systems/).
 
 - [Swiss](./systems/swiss.md) — Primary format, intelligent pairing over limited rounds
 - [Groups (Round-Robin)](./systems/groups.md) — Full round-robin within groups
+- [Grand Round Robin](./systems/grand-round-robin.md) — One match per pair, played on teams’ own schedules
 - [Barrage / Poules](./systems/barrage.md) — Round-robin groups (standalone or after Swiss)
 - [Supermele](./systems/supermele.md) — Social format, random teams each round
 - [TIR (Tir de Précision)](./systems/tir.md) — Individual precision shooting

@@ -1,5 +1,6 @@
 import { formatSwissDescription, pluralizeRounds } from '@/helpers';
 import { getDoubleEliminationParticipantCount } from '@/services/playoff';
+import { GRAND_ROUND_ROBIN } from '@/services/tournament-systems';
 
 export function getActiveRound(tournament) {
   if (!tournament?.games?.length) return 1;
@@ -27,6 +28,7 @@ export function getTournamentPhase(tournament) {
   }
   if (tournament.playOff || tournament.playOffBracket) return 'playoff';
   if (tournament.cadrage) return 'cadrage';
+  if (tournament.system === GRAND_ROUND_ROBIN) return tournament.games?.length ? 'matches' : 'idle';
   if (tournament.roundIsActive || tournament.games?.length) return 'rounds';
   return 'idle';
 }
@@ -57,6 +59,7 @@ export function getPhaseLabel(tournament) {
   if (tournament?.system === 'tir') return getTirPhaseLabel(tournament);
   if (tournament?.playOff || tournament?.playOffBracket) return 'playoff';
   if (tournament?.cadrage) return 'cadrage';
+  if (tournament?.system === GRAND_ROUND_ROBIN) return 'active';
   const round = tournament?.games?.length || 0;
   if (round) return `round-${round}`;
   return 'active';
@@ -115,6 +118,18 @@ export function getTournamentExtras(tournament) {
   }
   const cochonettes = prefs.cochonettesEnabled && prefs.cochonettes ? prefs.cochonettes : null;
   return { time, cochonettes };
+}
+
+export function formatTeamRating(rating, locale = 'en') {
+  if (typeof rating !== 'number' && (typeof rating !== 'string' || !rating.trim())) return '—';
+  const value = Number(rating);
+  if (!Number.isFinite(value)) return '—';
+
+  return value.toLocaleString(locale === 'ua' ? 'uk' : locale, {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+    useGrouping: false,
+  });
 }
 
 export function splitTournamentMessage(message) {

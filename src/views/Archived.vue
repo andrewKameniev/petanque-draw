@@ -40,6 +40,7 @@
                 <option value="">{{ $t('teams.system') }}</option>
                 <option value="swiss">Swiss</option>
                 <option value="groups">{{ $t('teams.groups') }}</option>
+                <option :value="grandRoundRobinSystem">{{ $t('teams.grandRoundRobin') }}</option>
                 <option value="poules">{{ $t('teams.poules') }}</option>
                 <option value="supermele">Supermêlée</option>
                 <option value="tir">{{ $t('teams.tir') }}</option>
@@ -435,8 +436,13 @@
                 <div v-if="activeTab === 'teams'">
                   <TeamsList :previewTournament="activeTournament" />
                 </div>
+                <GrandRoundRobinMatches
+                  v-if="activeTab === 'results' && isGrandRoundRobin"
+                  :key="activeKey"
+                  :tournament="activeTournament"
+                />
                 <Results
-                  v-if="activeTab === 'results'"
+                  v-else-if="activeTab === 'results'"
                   :previewTournament="activeTournament"
                   :hide-bracket-button="hasPlayoffBracket"
                 />
@@ -465,6 +471,7 @@
 <script>
 import Ranking from '@/components/partials/Ranking';
 import Results from '@/components/partials/Results';
+import GrandRoundRobinMatches from '@/components/partials/GrandRoundRobinMatches.vue';
 import Protocol from '@/components/partials/Protocol';
 import TeamsList from '@/components/partials/TeamsList';
 import DoubleElimination from '@/components/partials/DoubleElimination.vue';
@@ -482,6 +489,7 @@ import { archiveIndexService, isArchiveIndexEntryEligible } from '@/services/arc
 import { syncFromPortal, FIELD_SETS } from '@/services/portal-sync';
 import { updatePortalTournament } from '@/services/portal';
 import { encodeTournamentRef } from '@/services/tournament-ref';
+import { GRAND_ROUND_ROBIN } from '@/services/tournament-systems';
 import {
   getActiveRound,
   getCadragePlaceRange,
@@ -537,6 +545,7 @@ export default {
     TirPublicView,
     TeamsList,
     Results,
+    GrandRoundRobinMatches,
     Ranking,
     Protocol,
     Pencil,
@@ -566,6 +575,7 @@ export default {
       portalIdInput: null,
       searchQuery: '',
       systemFilter: '',
+      grandRoundRobinSystem: GRAND_ROUND_ROBIN,
       showAllUsers: localStorage.getItem('petanqueDrawArchiveShowAll') === 'true',
       archiveActiveGroup: 'A',
     };
@@ -744,6 +754,9 @@ export default {
     isDoubleElimination() {
       return this.activeTournament?.playOffBracket?.format === 'double';
     },
+    isGrandRoundRobin() {
+      return this.activeTournament?.system === GRAND_ROUND_ROBIN;
+    },
     tabs() {
       const t = this.activeTournament;
       const list = [];
@@ -751,7 +764,12 @@ export default {
         list.push({ id: 'bracket', label: this.$t('doubleElimination.bracketTab'), icon: GitFork, tone: 'primary' });
       }
       list.push({ id: 'teams', label: this.$t('teams.teams'), icon: Users, tone: 'danger' });
-      list.push({ id: 'results', label: this.$t('teams.results'), icon: List, tone: 'success' });
+      list.push({
+        id: 'results',
+        label: this.$t(this.isGrandRoundRobin ? 'grandRoundRobin.matches' : 'teams.results'),
+        icon: List,
+        tone: 'success',
+      });
       list.push({ id: 'ranking', label: this.$t('teams.ranking'), icon: TrophyIcon, tone: 'warning' });
       if (t?.tournamentIsFinished && t?.teams?.length) {
         list.push({ id: 'protocol', label: this.$t('teams.protocol'), icon: FileText, tone: 'primary' });

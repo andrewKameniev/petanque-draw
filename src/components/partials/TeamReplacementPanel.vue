@@ -145,6 +145,7 @@
 import Modal from '@/components/Modal';
 import ConfirmDialog from '@/components/partials/ConfirmDialog';
 import { fetchPortalTeams } from '@/services/portal';
+import { formatTeamRating } from '@/services/tournament-presentation';
 
 export default {
   name: 'TeamReplacementPanel',
@@ -236,8 +237,7 @@ export default {
       return team?.id ?? team?.portalTeamId ?? null;
     },
     portalTeamRating(team) {
-      const rating = Number(team?.power ?? team?.rating);
-      return Number.isFinite(rating) ? rating : '—';
+      return formatTeamRating(team?.power ?? team?.rating, this.$i18n?.locale);
     },
     portalTeamKey(team, index) {
       return this.portalTeamIdentifier(team) ?? `${this.portalTeamTitle(team)}-${index}`;

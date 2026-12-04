@@ -11,6 +11,7 @@ import {
   replaceTournamentGroup,
   updateTournamentGroup,
 } from '@/services/tournament-record';
+import { GRAND_ROUND_ROBIN } from '@/services/tournament-systems';
 
 const SHARED_COMPETITION_FIELDS = [
   'games',
@@ -253,6 +254,10 @@ export function buildPublicTournamentSubscriptionPlan(record, options = {}) {
   }
 
   for (const field of PUBLIC_STANDARD_CORE_FIELDS) addGroupField(plan, prefix, field);
+  if (system === GRAND_ROUND_ROBIN) {
+    addGroupField(plan, prefix, 'games');
+    return [...plan.values()];
+  }
   if (system === 'groups') addGroupField(plan, prefix, 'roundRobinCircle');
   for (const probe of PUBLIC_PHASE_PROBES) {
     addPlanEntry(plan, {

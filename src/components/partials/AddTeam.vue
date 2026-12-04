@@ -54,7 +54,7 @@
         :placeholder="$t('teams.teamTitle')"
       />
       <input
-        v-if="tournament.useRating"
+        v-if="showDrawRating && tournament.useRating"
         v-model="teamRating"
         @keyup.enter="addTeam(teamTitle, teamRating)"
         class="add-team-card__input add-team-card__input--rating"
@@ -68,7 +68,7 @@
         {{ $t('teams.restoreTeams') }}
       </button>
     </div>
-    <label class="add-team-card__checkbox">
+    <label v-if="showDrawRating" class="add-team-card__checkbox">
       <input type="checkbox" :checked="tournament.useRating" @change="changeDrawType($event.target.checked)" />
       {{ $t('teams.useTeamRating') }}
     </label>
@@ -78,6 +78,7 @@
 <script>
 import { fetchPortalTournament } from '@/services/portal';
 import { isPortalClubTournament } from '@/services/club-competition';
+import { GRAND_ROUND_ROBIN } from '@/services/tournament-systems';
 import { mapState, mapActions } from 'pinia';
 import { useMainStore } from '@/stores/main';
 import { Download, Trash2 } from 'lucide-vue-next';
@@ -99,6 +100,9 @@ export default {
     ...mapState(useMainStore, ['tournaments', 'currentTournamentIndex', 'currentTournament', 'activeTournament']),
     tournament() {
       return this.activeTournament || this.currentTournament;
+    },
+    showDrawRating() {
+      return this.tournament.system !== GRAND_ROUND_ROBIN;
     },
   },
   methods: {

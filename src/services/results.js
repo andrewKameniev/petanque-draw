@@ -1,5 +1,35 @@
 import { getAvailableLaneNumbers } from '@/services/lanes';
 
+export const MATCH_RESULT_ERROR = Object.freeze({ INVALID: 'invalid', DRAW: 'draw' });
+
+export function validateMatchResult({ score1, score2 }, maxScore) {
+  const scores = [score1, score2];
+  if (
+    scores.some((score) => {
+      if (typeof score !== 'number' && (typeof score !== 'string' || !score.trim())) return true;
+      const value = Number(score);
+      return !Number.isSafeInteger(value) || value < 0 || (maxScore > 0 && value > maxScore);
+    })
+  ) {
+    return MATCH_RESULT_ERROR.INVALID;
+  }
+  return Number(score1) === Number(score2) ? MATCH_RESULT_ERROR.DRAW : null;
+}
+
+export function createFinishedMatchResult(game, scores, maxScore, updatedAt) {
+  if (validateMatchResult(scores, maxScore)) return null;
+  const team_1_score = Number(scores.score1);
+  const team_2_score = Number(scores.score2);
+  return {
+    ...game,
+    team_1_score,
+    team_2_score,
+    status: 'finished',
+    winner: team_1_score > team_2_score ? game.team_1 : game.team_2,
+    updated_at: updatedAt,
+  };
+}
+
 /**
  * Determines the default selected round tab in the Results view.
  * Priority: playoff > cadrage > last round.

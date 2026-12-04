@@ -87,6 +87,60 @@ describe('Ranking finished-tournament table selection', () => {
     expect(wrapper.find('.group-ranking-table').exists()).toBe(true);
     expect(controls.map((button) => button.attributes('aria-pressed'))).toEqual(['false', 'true']);
   });
+  it.each([false, true])(
+    'switches Grand Round Robin from a compact ranking to a match matrix when finished=%s',
+    async (finished) => {
+      const teams = [
+        {
+          ...rankingTeams[0][0],
+          players: [
+            { surname: 'Петренко', name: 'Іван', avatar_url: '/avatar.webp' },
+            { surname: 'Коваль', name: 'Ірина' },
+          ],
+        },
+        rankingTeams[0][1],
+        { title: 'Charlie', wins: 0, pointsPlus: 0, pointsMinus: 0, players: [] },
+      ];
+      const tournament = {
+        system: 'grandRoundRobin',
+        tournamentIsFinished: finished,
+        teams,
+        games: [[...finishedGroupTournament.games[0], { team_1: 'Alpha', team_2: 'Charlie', status: 'not_started' }]],
+        preferences: { groupFormat: 'swiss' },
+      };
+      const wrapper = mountRanking({ tournament, teamsRanking: teams });
+      const [compact, full] = wrapper.findAll('.ranking-view-options button');
+      expect(compact.attributes('aria-pressed')).toBe('true');
+      const compactPlayer = wrapper.get('#table-ranking tbody .player-chip');
+      expect(compactPlayer.get('img').attributes('src')).toBe('/avatar.webp');
+      expect(compactPlayer.get('.player-chip__name').text()).toBe('Alpha');
+
+      await full.trigger('click');
+      expect(full.attributes('aria-pressed')).toBe('true');
+      expect(wrapper.find('#table-ranking').exists()).toBe(false);
+      const matrix = wrapper.get('.grand-round-robin-matrix');
+      const captain = matrix.get('tbody tr .player-chip');
+      expect(captain.get('img').attributes('src')).toBe('/avatar.webp');
+      expect(captain.findAll('.player-chip__name > span').map((part) => part.text())).toEqual(['Петренко', 'Іван']);
+      await captain.get('img').trigger('error');
+      expect(captain.find('.player-chip__avatar-placeholder').exists()).toBe(true);
+      const columns = matrix.findAll('thead th').slice(2, 5);
+      expect(columns.map((column) => column.text())).toEqual(['Alpha', 'Bravo', 'Charlie']);
+      const cells = matrix.findAll('tbody tr').map((row) =>
+        row
+          .findAll('td')
+          .slice(2, 5)
+          .map((cell) => cell.text()),
+      );
+      expect(cells[0]).toEqual(['-', '13 : 7', '-- : --']);
+      expect(cells[1][0]).toBe('7 : 13');
+
+      await compact.trigger('click');
+      expect(wrapper.find('#table-ranking').exists()).toBe(true);
+      expect(wrapper.find('.grand-round-robin-matrix').exists()).toBe(false);
+    },
+  );
+
   it('renders one export and copy action set for an editable finished ranking', async () => {
     const wrapper = mountRanking({
       readOnly: false,

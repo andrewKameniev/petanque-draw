@@ -111,8 +111,9 @@ describe('Ranking finished-tournament table selection', () => {
       const wrapper = mountRanking({ tournament, teamsRanking: teams });
       const [compact, full] = wrapper.findAll('.ranking-view-options button');
       expect(compact.attributes('aria-pressed')).toBe('true');
-      expect(wrapper.get('#table-ranking tbody tr').text()).toContain('Alpha');
-      expect(wrapper.find('#table-ranking .player-chip').exists()).toBe(false);
+      const compactPlayer = wrapper.get('#table-ranking tbody .player-chip');
+      expect(compactPlayer.get('img').attributes('src')).toBe('/avatar.webp');
+      expect(compactPlayer.get('.player-chip__name').text()).toBe('Alpha');
 
       await full.trigger('click');
       expect(full.attributes('aria-pressed')).toBe('true');

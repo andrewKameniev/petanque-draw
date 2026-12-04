@@ -1,7 +1,7 @@
 <template>
   <a
     class="player-chip"
-    :class="{ 'player-chip--captain': showBadges && isCaptain, 'player-chip--stacked': stackedName }"
+    :class="{ 'player-chip--captain': showBadges && isCaptain, 'player-chip--table': variant !== 'chip' }"
     :href="player.id ? 'https://portal.petanque.org.ua/player/' + player.id : undefined"
     :target="player.id ? '_blank' : undefined"
   >
@@ -16,11 +16,15 @@
     />
     <UserCircle v-else :size="30" class="player-chip__avatar-placeholder" aria-hidden="true" />
     <div class="player-chip__info">
-      <span v-if="stackedName" class="player-chip__name">
-        <span v-if="player.surname">{{ player.surname }}</span>
-        <span v-if="player.name">{{ player.name }}</span>
+      <span class="player-chip__name">
+        <slot name="name">
+          <template v-if="variant === 'stacked'">
+            <span v-if="player.surname">{{ player.surname }}</span>
+            <span v-if="player.name">{{ player.name }}</span>
+          </template>
+          <template v-else>{{ player.surname }} {{ player.name }}</template>
+        </slot>
       </span>
-      <span v-else class="player-chip__name">{{ player.surname }} {{ player.name }}</span>
       <span v-if="showBadges && player.rating_place" class="player-chip__rating"
         ><TrendingUp :size="10" />{{ player.rating_place }}</span
       >
@@ -73,7 +77,7 @@ export default {
     player: { type: Object, required: true },
     isCaptain: { type: Boolean, default: false },
     showBadges: { type: Boolean, default: true },
-    stackedName: { type: Boolean, default: false },
+    variant: { type: String, default: 'chip', validator: (value) => ['chip', 'compact', 'stacked'].includes(value) },
   },
   data() {
     return { instanceId: uid++, failedAvatar: '' };
@@ -149,30 +153,30 @@ export default {
   white-space: nowrap;
 }
 
-.player-chip.player-chip--stacked {
+.player-chip.player-chip--table {
   padding: 0;
   border: 0;
   border-radius: 0;
   background: transparent;
 }
 
-.player-chip--stacked:not([href]) {
+.player-chip--table:not([href]) {
   cursor: default;
 }
 
-.player-chip--stacked :is(.player-chip__avatar, .player-chip__avatar-placeholder) {
+.player-chip--table :is(.player-chip__avatar, .player-chip__avatar-placeholder) {
   width: 28px;
   height: 28px;
 }
 
-.player-chip--stacked .player-chip__name {
+.player-chip--table .player-chip__name {
   overflow-wrap: anywhere;
   white-space: normal;
   font-size: inherit;
   line-height: 1.25;
 }
 
-.player-chip--stacked .player-chip__name > span {
+.player-chip--table .player-chip__name > span {
   display: block;
 }
 

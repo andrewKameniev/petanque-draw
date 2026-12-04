@@ -390,7 +390,17 @@
               >
                 <td><span class="team-count"></span></td>
                 <td>
-                  <span :class="{ 'text-line-through': team.withdrawn }">{{ team.title }}</span>
+                  <PlayerChip
+                    v-if="isGrandRoundRobin"
+                    :player="grandRoundRobinRowPlayer(team)"
+                    :show-badges="false"
+                    variant="compact"
+                  >
+                    <template #name>
+                      <span :class="{ 'text-line-through': team.withdrawn }">{{ team.title }}</span>
+                    </template>
+                  </PlayerChip>
+                  <span v-else :class="{ 'text-line-through': team.withdrawn }">{{ team.title }}</span>
                   <span v-if="team.withdrawn" class="withdrawn-badge">{{ $t('ranking.withdrawn') }}</span>
                 </td>
                 <td align="center">{{ team.gamesPlayed }}</td>
@@ -579,7 +589,7 @@
                       v-if="isGrandRoundRobin"
                       :player="grandRoundRobinRowPlayer(team)"
                       :show-badges="false"
-                      stacked-name
+                      variant="stacked"
                     />
                     <template v-else>{{ isForProtocol ? teamTitles[team.title] : team.title }}</template>
                   </td>

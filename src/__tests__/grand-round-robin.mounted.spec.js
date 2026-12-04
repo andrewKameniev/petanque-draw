@@ -25,7 +25,7 @@ vi.mock('firebase/database', () => ({
 const teams = ['Alpha', 'Bravo', 'Charlie', 'Delta', 'Echo'].map((title) => ({ title }));
 const global = {
   mocks: { $t: (key) => key },
-  stubs: { AddTeam: true, TeamsList: true, RemoteToolbar: true, Teleport: true },
+  stubs: { TeamsList: true, RemoteToolbar: true, Teleport: true },
 };
 
 describe('Grand Round Robin', () => {
@@ -50,9 +50,11 @@ describe('Grand Round Robin', () => {
     await wrapper.get('.setup-card__collapse-toggle').trigger('click');
     const setup = wrapper.get('.setup-card--system');
     expect(setup.text()).toContain('teams.useTeamRating');
+    expect(wrapper.find('.add-team-card__checkbox').exists()).toBe(true);
     expect(setup.text()).toContain('modals.maxScore');
     await wrapper.get('[data-testid="radio-system-grand-round-robin"]').setValue(true);
     expect(setup.text()).not.toContain('teams.useTeamRating');
+    expect(wrapper.find('.add-team-card__checkbox').exists()).toBe(false);
     expect(setup.text()).not.toContain('modals.maxScore');
     const generate = wrapper.get('[data-testid="btn-draw-first-round"]');
     expect(generate.text()).toContain('grandRoundRobin.start');
@@ -70,10 +72,15 @@ describe('Grand Round Robin', () => {
     expect(wrapper.find('.match-lane-left').exists()).toBe(false);
     expect(wrapper.find('[data-testid="btn-finish-round"]').exists()).toBe(false);
 
-    const search = wrapper.get('input[type="search"]');
-    await search.setValue('echo');
+    const participant = wrapper.get('select[name="participant"]');
+    const opponent = wrapper.get('select[name="opponent"]');
+    expect(opponent.element.disabled).toBe(true);
+    await participant.setValue('Echo');
     expect(cards()).toHaveLength(4);
-    await cards().at(-1).get('button').trigger('click');
+    expect(opponent.element.disabled).toBe(false);
+    await opponent.setValue('Delta');
+    expect(cards()).toHaveLength(1);
+    await cards()[0].get('button').trigger('click');
     const inputs = () => wrapper.findAll('.edit-result input');
     await vi.waitFor(() => expect(inputs()).toHaveLength(2));
     expect(inputs().map((input) => input.attributes('max'))).toEqual(['13', '13']);
@@ -116,6 +123,63 @@ describe('Grand Round Robin', () => {
     wrapper.unmount();
     expect(onValue).toHaveBeenCalled();
     onValue.mock.results.forEach(({ value: unsubscribe }) => expect(unsubscribe).toHaveBeenCalledTimes(1));
+  });
+
+  it('lists captains in Ukrainian alphabetical order and clears the opponent when the first team changes', async () => {
+    const rosters = [
+      {
+        title: 'Team A',
+        players: [
+          { surname: 'Їжак', name: 'Олег' },
+          { surname: 'Абрам', name: 'Павло' },
+        ],
+      },
+      {
+        title: 'Team B',
+        players: [
+          { surname: 'Ґудзь', name: 'Іван' },
+          { surname: 'Демчук', name: 'Іван' },
+          { surname: 'Петрик', name: 'Анна' },
+        ],
+      },
+      {
+        title: 'Team C',
+        players: [
+          { surname: 'Гончар', name: 'Анна' },
+          { surname: 'Лис', name: 'Олена' },
+        ],
+      },
+    ];
+    store.activeTournament.teams = rosters;
+    store.selectGrandRoundRobin();
+    await store.startGrandRoundRobin();
+    const wrapper = mount(GrandRoundRobinMatches, {
+      props: { tournament: store.activeTournament },
+      global: { ...global, mocks: { ...global.mocks, $i18n: { locale: 'ua' } } },
+    });
+    const participant = wrapper.get('select[name="participant"]');
+    const opponent = wrapper.get('select[name="opponent"]');
+    const labels = (select) =>
+      select
+        .findAll('option')
+        .slice(1)
+        .map((option) => option.text());
+
+    expect(labels(participant)).toEqual(['Гончар Анна', 'Ґудзь Іван', 'Їжак Олег']);
+    await participant.setValue('Team B');
+    expect(labels(opponent)).toEqual(['Гончар Анна', 'Їжак Олег']);
+    await opponent.setValue('Team C');
+    const cards = () => wrapper.findAll('[data-testid="public-game-card"]');
+    expect(cards()).toHaveLength(1);
+    expect(cards()[0].text()).toContain('Team C');
+
+    await participant.setValue('Team C');
+    expect(opponent.element.value).toBe('');
+    expect(cards()).toHaveLength(2);
+    await participant.setValue('');
+    expect(opponent.element.disabled).toBe(true);
+    expect(cards()).toHaveLength(3);
+    wrapper.unmount();
   });
 
   it('allows a shared scorer to save a result and keeps the spectator list read-only', async () => {

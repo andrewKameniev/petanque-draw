@@ -29,14 +29,19 @@ test('Grand Round Robin publishes out-of-order results without advancing a round
     await expect(publicCards).toHaveCount(10);
     await expect(publicCards.last().getByRole('button')).toHaveCount(0);
 
-    await adminCards
-      .last()
-      .getByRole('button', { name: /Enter score/ })
-      .click();
+    const participant = page.getByRole('combobox', { name: 'Participant', exact: true });
+    const opponent = page.getByRole('combobox', { name: 'Opponent', exact: true });
+    await expect(opponent).toBeDisabled();
+    await participant.selectOption('Echo');
+    await expect(opponent.locator('option[value="Echo"]')).toHaveCount(0);
+    await opponent.selectOption('Delta');
+    await expect(adminCards).toHaveCount(1);
+    await adminCards.getByRole('button', { name: /Enter score/ }).click();
     await page.getByRole('spinbutton', { name: 'Delta' }).fill('13');
     await page.getByRole('spinbutton', { name: 'Echo' }).fill('0');
     await page.getByRole('button', { name: 'Save', exact: true }).click();
     await expect(publicCards.last()).toContainText('13 : 0');
+    await participant.selectOption('');
     await expect(adminCards.first()).toContainText('Enter score');
 
     await publicPage.reload();

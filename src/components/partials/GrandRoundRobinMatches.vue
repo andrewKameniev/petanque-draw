@@ -1,12 +1,25 @@
 <template>
   <section :aria-label="$t('grandRoundRobin.matches')">
-    <input
-      v-model.trim="query"
-      class="input mb-4"
-      type="search"
-      :aria-label="$t('grandRoundRobin.findMatches')"
-      :placeholder="$t('grandRoundRobin.findMatches')"
-    />
+    <div class="match-filters mb-4">
+      <label>
+        <span class="label">{{ $t('grandRoundRobin.participant') }}</span>
+        <span class="select is-fullwidth">
+          <select v-model="participant" name="participant">
+            <option value="">{{ $t('common.all') }}</option>
+            <option v-for="{ title, label } in participants" :key="title" :value="title">{{ label }}</option>
+          </select>
+        </span>
+      </label>
+      <label>
+        <span class="label">{{ $t('grandRoundRobin.opponent') }}</span>
+        <span class="select is-fullwidth">
+          <select v-model="opponent" name="opponent" :disabled="!participant">
+            <option value="">{{ $t('common.all') }}</option>
+            <option v-for="{ title, label } in opponents" :key="title" :value="title">{{ label }}</option>
+          </select>
+        </span>
+      </label>
+    </div>
     <PublicGameCard v-for="{ game, index } in visibleMatches" :key="index" :game="game" :hide-lane="true">
       <template v-if="canEdit" #actions>
         <button
@@ -52,7 +65,8 @@ export default {
   },
   data() {
     return {
-      query: '',
+      participant: '',
+      opponent: '',
       editingIndex: null,
       editorTrigger: null,
       saving: false,
@@ -63,17 +77,48 @@ export default {
     matches() {
       return this.tournament.games?.[0] || [];
     },
+    participants() {
+      const teams = new Map((this.tournament.teams || []).map((team) => [team.title, team]));
+      const titles = new Set(this.matches.flatMap((game) => [game.team_1, game.team_2]));
+      const locale = this.$i18n?.locale === 'ua' ? 'uk' : this.$i18n?.locale;
+      const collator = new Intl.Collator(locale);
+      return [...titles]
+        .map((title) => {
+          const player = teams.get(title)?.players?.[0];
+          const label = [player?.surname, player?.name].filter(Boolean).join(' ').trim() || title;
+          return { title, label };
+        })
+        .sort((a, b) => collator.compare(a.label, b.label) || collator.compare(a.title, b.title));
+    },
+    opponents() {
+      if (!this.participant) return [];
+      const titles = new Set();
+      for (const game of this.matches) {
+        if (game.team_1 === this.participant) titles.add(game.team_2);
+        if (game.team_2 === this.participant) titles.add(game.team_1);
+      }
+      return this.participants.filter(({ title }) => title !== this.participant && titles.has(title));
+    },
     visibleMatches() {
-      const query = this.query.toLocaleLowerCase();
       return this.matches
         .map((game, index) => ({ game, index }))
-        .filter(({ game }) => [game.team_1, game.team_2].some((name) => name.toLocaleLowerCase().includes(query)));
+        .filter(({ game }) => {
+          const teams = [game.team_1, game.team_2];
+          return (
+            (!this.participant || teams.includes(this.participant)) && (!this.opponent || teams.includes(this.opponent))
+          );
+        });
     },
     canEdit() {
       return !this.readOnly && !this.tournament.tournamentIsFinished;
     },
     editingMatch() {
       return this.matches[this.editingIndex];
+    },
+  },
+  watch: {
+    participant() {
+      this.opponent = '';
     },
   },
   mounted() {
@@ -107,3 +152,11 @@ export default {
   },
 };
 </script>
+
+<style scoped>
+.match-filters {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+</style>

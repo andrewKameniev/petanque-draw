@@ -24,7 +24,7 @@ vi.mock('firebase/database', () => ({
 
 const teams = ['Alpha', 'Bravo', 'Charlie', 'Delta', 'Echo'].map((title) => ({ title }));
 const global = {
-  mocks: { $t: (key) => key },
+  mocks: { $t: (key) => key, $i18n: { locale: 'en' } },
   stubs: { TeamsList: true, RemoteToolbar: true, Teleport: true },
 };
 
@@ -123,6 +123,34 @@ describe('Grand Round Robin', () => {
     wrapper.unmount();
     expect(onValue).toHaveBeenCalled();
     onValue.mock.results.forEach(({ value: unsubscribe }) => expect(unsubscribe).toHaveBeenCalledTimes(1));
+  });
+
+  it('offers tournament actions without round controls when an old round flag is present', async () => {
+    const game = { team_1: 'Alpha', team_2: 'Bravo', team_1_score: 13, team_2_score: 7, status: 'finished' };
+    store.currentTournament.main = createTournamentData({
+      teams,
+      system: GRAND_ROUND_ROBIN,
+      games: [[game]],
+      roundIsActive: true,
+      cadrage: [{ team_1: 'Charlie', team_2: 'Delta' }],
+      preferences: { isTestTournament: true },
+    });
+
+    const wrapper = mount(Tournament, { global: { ...global, plugins: [pinia] } });
+    const actions = wrapper.get('.bottom-actions');
+    expect(actions.text()).not.toContain('setup.redraw');
+    expect(actions.text()).not.toContain('games.restoreRound');
+    expect(actions.text()).not.toContain('setup.autoFillScores');
+
+    await actions.get('[data-testid="btn-finish-tournament"]').trigger('click');
+    await wrapper.get('[data-testid="btn-confirm-finish"]').trigger('click');
+    const reopen = actions.get('[data-testid="btn-revert-last-round"]');
+    expect(reopen.text()).toContain('grandRoundRobin.reopen');
+    await reopen.trigger('click');
+    await wrapper.get('[data-testid="btn-confirm-revert-round"]').trigger('click');
+    expect(store.activeTournament.tournamentIsFinished).toBe(false);
+    expect(store.activeTournament.games[0][0]).toEqual(game);
+    wrapper.unmount();
   });
 
   it('lists captains in Ukrainian alphabetical order and clears the opponent when the first team changes', async () => {

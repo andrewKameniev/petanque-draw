@@ -202,6 +202,7 @@
           <div class="bottom-actions__row">
             <button
               v-if="
+                !isGrandRoundRobin &&
                 !isClub &&
                 tournament.preferences?.isTestTournament &&
                 !tournament.tournamentIsFinished &&
@@ -230,10 +231,9 @@
             <button
               v-if="
                 !tournament.tournamentIsFinished &&
-                !tournament.roundIsActive &&
                 tournament.games?.length &&
-                !tournament.playOff?.length &&
-                !tournament.cadrage?.length
+                (isGrandRoundRobin ||
+                  (!tournament.roundIsActive && !tournament.playOff?.length && !tournament.cadrage?.length))
               "
               data-testid="btn-finish-tournament"
               class="bottom-actions__btn bottom-actions__btn--outline"
@@ -251,7 +251,11 @@
               {{ $t(isGrandRoundRobin ? 'grandRoundRobin.reopen' : 'teams.revertLastRound') }}
             </button>
             <button
-              v-if="(tournament.playOff?.length || tournament.cadrage?.length) && !tournament.tournamentIsFinished"
+              v-if="
+                !isGrandRoundRobin &&
+                (tournament.playOff?.length || tournament.cadrage?.length) &&
+                !tournament.tournamentIsFinished
+              "
               data-testid="btn-restore-round"
               class="bottom-actions__btn bottom-actions__btn--outline"
               @click="
@@ -272,7 +276,7 @@
               {{ $t('teams.preferences') }}
             </button>
             <button
-              v-if="tournament.games?.length === 1 && tournament.roundIsActive"
+              v-if="!isGrandRoundRobin && tournament.games?.length === 1 && tournament.roundIsActive"
               class="bottom-actions__btn bottom-actions__btn--outline"
               @click="redrawRounds"
             >
@@ -1203,6 +1207,7 @@ export default {
       this.activeTab = 'games';
     },
     redrawRounds() {
+      if (this.isGrandRoundRobin) return;
       if (this.isClub && this.tournament.games?.some((round) => round.some((game) => game.clubEncounter))) {
         this.showMessage({ title: this.$t('messages.error'), text: this.$t('club.errors.locked'), type: 'error' });
         return;
@@ -1265,6 +1270,7 @@ export default {
       this.showMessage({ title: this.$t('messages.redrawDone'), text: this.$t('messages.redrawDoneText') });
     },
     autoFillScores() {
+      if (this.isGrandRoundRobin) return;
       autoFillScoresFn(this.tournament, this.activeRound);
       if (this.tournament.playOffBracket?.format === 'double') {
         this.setPlayOffBracket(this.tournament.playOffBracket);

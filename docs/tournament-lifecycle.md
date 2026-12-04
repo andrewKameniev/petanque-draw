@@ -33,6 +33,8 @@
 
 Click "Draw first round" → first round is generated, tournament enters active state.
 
+[Grand Round Robin](./systems/grand-round-robin.md) uses **Generate matches** to open the full fixture list for score entry.
+
 ---
 
 ## Phase 2: Active Tournament (Swiss Rounds)

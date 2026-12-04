@@ -126,17 +126,17 @@
             </h3>
             <table
               class="table is-bordered round-chunk protocol-round-results-table"
-              data-docx-column-widths="900,3735,2790,3735"
+              :data-docx-column-widths="isGrandRoundRobin ? '4155,2790,4155' : '900,3735,2790,3735'"
             >
               <colgroup>
-                <col style="width: 8.06%" />
+                <col v-if="!isGrandRoundRobin" style="width: 8.06%" />
                 <col style="width: 33.47%" />
                 <col style="width: 25%" />
                 <col style="width: 33.47%" />
               </colgroup>
               <thead>
                 <tr>
-                  <th>Раунд</th>
+                  <th v-if="!isGrandRoundRobin">Раунд</th>
                   <th class="has-text-right">Команда 1</th>
                   <th class="has-text-centered">Рахунок</th>
                   <th>Команда 2</th>
@@ -144,7 +144,7 @@
               </thead>
               <tbody>
                 <tr v-for="(game, i) in round" :key="i">
-                  <td class="round-group-cell">
+                  <td v-if="!isGrandRoundRobin" class="round-group-cell">
                     <small class="round-badge">{{ getRoundLabel(index) }}</small>
                   </td>
                   <td class="has-text-right">{{ teamTitles[game.team_1] }}</td>
@@ -514,6 +514,7 @@ import {
 } from '@/services/results';
 import { saveResultsForRound } from '@/services/draw';
 import Game from '@/components/partials/Game.vue';
+import { GRAND_ROUND_ROBIN } from '@/services/tournament-systems';
 import { GitFork, List, Pencil } from 'lucide-vue-next';
 
 const Bracket = defineAsyncComponent(() => import('@/components/partials/Bracket.vue'));
@@ -574,6 +575,9 @@ export default {
     },
   },
   computed: {
+    isGrandRoundRobin() {
+      return this.tournament.system === GRAND_ROUND_ROBIN;
+    },
     isClub() {
       return isClubCompetition(this.tournament);
     },

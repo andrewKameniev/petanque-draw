@@ -19,6 +19,10 @@
   border-color: var(--color-match-border-hover);
 }
 
+.public-game-card.public-game-card--no-lane {
+  padding-inline-start: 14px;
+}
+
 .public-game-card.match-item--in-progress {
   border-color: var(--color-match-border-active);
   background: url('../img/card-bg-active.webp') center/cover no-repeat !important;

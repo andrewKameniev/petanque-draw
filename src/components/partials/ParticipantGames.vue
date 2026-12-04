@@ -97,6 +97,7 @@ import { mapState } from 'pinia';
 import { useMainStore } from '@/stores/main';
 import PlayerChip from '@/components/partials/PlayerChip.vue';
 import { getTournamentMetadata } from '@/services/tournament-record';
+import { GRAND_ROUND_ROBIN } from '@/services/tournament-systems';
 
 export default {
   name: 'ParticipantGames',
@@ -127,7 +128,10 @@ export default {
             stages.push({
               key: `round-${roundIdx}`,
               type: 'group',
-              label: `${this.getGroupStageLabel()} — ${this.$t('common.round')} ${roundIdx + 1}`,
+              label:
+                this.tournament.system === GRAND_ROUND_ROBIN
+                  ? this.$t('grandRoundRobin.matches')
+                  : `${this.getGroupStageLabel()} — ${this.$t('common.round')} ${roundIdx + 1}`,
               matches: matches.map((g) => ({ ...g, order: orderCounter++ })),
             });
           }

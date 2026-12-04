@@ -1,5 +1,12 @@
 import { clubGameHasError, clubAbsenceHasError } from '@/services/club-encounter';
-import { rankPoulesGroups, rankBarrageGroups, rankRoundRobinGroups, rankSwissGroups } from '@/services/group-ranking';
+import {
+  rankPoulesGroups,
+  rankBarrageGroups,
+  rankRoundRobin,
+  rankRoundRobinGroups,
+  rankSwissGroups,
+} from '@/services/group-ranking';
+import { GRAND_ROUND_ROBIN } from '@/services/tournament-systems';
 import { getDoubleEliminationPlacements } from '@/services/playoff';
 
 const tournamentNames = [
@@ -223,7 +230,7 @@ function getTournamentRanking(tournament, rankingTeams) {
   } else {
     const isNested = Array.isArray(rankingTeams?.[0]);
     if (
-      (tournament.system === 'swiss' && !isNested) ||
+      ((tournament.system === 'swiss' || tournament.system === GRAND_ROUND_ROBIN) && !isNested) ||
       ((tournament.system === 'swiss' || tournament.system === 'groups' || tournament.system === 'poules') &&
         isNested &&
         rankingTeams?.length === 1)
@@ -517,6 +524,10 @@ function sortSwissWithLiveStats(tournament) {
 
 function getTeamsRanking(tournament, activeRound) {
   if (!tournament.teams) return [];
+
+  if (tournament.system === GRAND_ROUND_ROBIN) {
+    return rankRoundRobin(tournament.teams, tournament.games || [], rankGroupByRegulations);
+  }
 
   if (tournament.system === 'poules' && tournament.groups && activeRound > 1) {
     return rankPoulesGroups(tournament);

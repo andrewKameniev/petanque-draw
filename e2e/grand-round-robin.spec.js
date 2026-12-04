@@ -1,0 +1,49 @@
+import { expect, test } from '@playwright/test';
+import { createTournamentRecord } from '../src/services/tournament-record.js';
+import { cleanupOwnedTournament, createFixtureId, seedOwnedTournament } from './firebase-fixtures.js';
+import { dismissModals, login } from './helpers.js';
+
+test('Grand Round Robin publishes out-of-order results without advancing a round', async ({ page, context }) => {
+  const tournamentId = createFixtureId();
+  const name = `Grand Round Robin ${tournamentId}`;
+  const teams = ['Alpha', 'Bravo', 'Charlie', 'Delta', 'Echo'].map((title) => ({ title }));
+  await context.addInitScript(() => localStorage.setItem('petanqueDrawLang', 'en'));
+
+  try {
+    const fixture = await seedOwnedTournament(tournamentId, createTournamentRecord({ name, teams }));
+    await login(page);
+    await page.goto(`/#/?t=${tournamentId}`);
+    await expect(page.getByTestId('tournament-name-row')).toContainText(name);
+    await dismissModals(page);
+    await page.getByTestId('radio-system-grand-round-robin').check();
+    await page.getByRole('button', { name: 'Generate matches' }).click();
+
+    const adminCards = page.getByTestId('public-game-card');
+    await expect(adminCards).toHaveCount(10);
+    await expect(page.getByRole('tab', { name: 'Matches' })).toHaveAttribute('aria-selected', 'true');
+    await expect(page.getByTestId('btn-finish-round')).toHaveCount(0);
+
+    const publicPage = await context.newPage();
+    await publicPage.goto(`/#/tournament?ref=${fixture.ref}`);
+    const publicCards = publicPage.getByTestId('public-game-card');
+    await expect(publicCards).toHaveCount(10);
+    await expect(publicCards.last().getByRole('button')).toHaveCount(0);
+
+    await adminCards
+      .last()
+      .getByRole('button', { name: /Enter score/ })
+      .click();
+    await page.getByRole('spinbutton', { name: 'Delta' }).fill('13');
+    await page.getByRole('spinbutton', { name: 'Echo' }).fill('0');
+    await page.getByRole('button', { name: 'Save', exact: true }).click();
+    await expect(publicCards.last()).toContainText('13 : 0');
+    await expect(adminCards.first()).toContainText('Enter score');
+
+    await publicPage.reload();
+    await expect(publicCards.last()).toContainText('13 : 0');
+    await publicPage.locator('#tab-ranking').click();
+    await expect(publicPage.locator('#table-ranking tbody tr').first()).toContainText('Delta');
+  } finally {
+    await cleanupOwnedTournament(tournamentId);
+  }
+});

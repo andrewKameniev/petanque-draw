@@ -819,6 +819,18 @@ function rotateRoundRobinScheme(scheme) {
   bottom.splice(0, 1);
 }
 
+export function drawGrandRoundRobinMatches(teams) {
+  return teams.flatMap((team, index) =>
+    teams.slice(index + 1).map((opponent) => ({
+      team_1: team.title,
+      team_2: opponent.title,
+      team_1_score: null,
+      team_2_score: null,
+      status: 'not_started',
+    })),
+  );
+}
+
 export function drawGroupsRound(tournament) {
   const round = [];
   tournament.groups.forEach((group, index) => {

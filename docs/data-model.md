@@ -154,13 +154,13 @@ snapshot.
 
 ```javascript
 {
-  system: "swiss",              // "swiss" | "groups" | "supermele" | "poules" | "tir"
+  system: "swiss",              // "swiss" | "groups" | "grandRoundRobin" | "supermele" | "poules" | "playoff" | "tir"
 
   // Teams
   teams: [Team, ...],
 
   // Games (rounds)
-  games: [                      // games[0] = round 1, games[1] = round 2, etc.
+  games: [                      // Round-based formats use one entry per round. Grand Round Robin uses one fixture list.
     [Game, Game, ...],          // Round 1 games
     [Game, Game, ...],          // Round 2 games
   ],

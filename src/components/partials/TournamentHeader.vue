@@ -33,7 +33,7 @@
     <template v-else>
       <strong :class="{ pointer: editable }" @click="startEdit"> {{ name }}</strong>
     </template>
-    <span v-if="tournamentStarted" class="is-size-5 is-capitalized">({{ system }})</span>
+    <span v-if="tournamentStarted" class="is-size-5 is-capitalized">({{ systemLabel }})</span>
     <span v-if="isTest" class="test-badge">Test</span>
   </div>
 </template>
@@ -41,6 +41,7 @@
 <script>
 import { IconPin } from '@/components/icons';
 import { Check, X } from 'lucide-vue-next';
+import { GRAND_ROUND_ROBIN } from '@/services/tournament-systems';
 
 export default {
   name: 'TournamentHeader',
@@ -60,6 +61,11 @@ export default {
       editValue: '',
       nameError: false,
     };
+  },
+  computed: {
+    systemLabel() {
+      return this.system === GRAND_ROUND_ROBIN ? this.$t('teams.grandRoundRobin') : this.system;
+    },
   },
   methods: {
     startEdit() {

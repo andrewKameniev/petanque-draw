@@ -32,6 +32,17 @@
           />
           {{ $t('teams.groups') }}
         </label>
+        <label v-if="!isClub" class="setup-card__radio">
+          <input
+            type="radio"
+            name="system"
+            :value="grandRoundRobinSystem"
+            :checked="isGrandRoundRobin"
+            data-testid="radio-system-grand-round-robin"
+            @change="$emit('select-grand-round-robin')"
+          />
+          {{ $t('teams.grandRoundRobin') }}
+        </label>
         <label class="setup-card__radio">
           <input
             type="radio"
@@ -68,6 +79,8 @@
         </label>
       </div>
     </div>
+
+    <p v-if="isGrandRoundRobin" class="setup-card__hint">{{ $t('grandRoundRobin.setupHint') }}</p>
 
     <div v-if="tournament.system === 'groups'" class="setup-card__field">
       <label class="setup-card__label">{{ $t('teams.teamsInGroup') }}</label>
@@ -299,7 +312,7 @@
       </span>
     </div>
 
-    <div v-if="!isClub && tournament.system !== 'tir'" class="setup-card__timer-section">
+    <div v-if="!isClub && !isGrandRoundRobin && tournament.system !== 'tir'" class="setup-card__timer-section">
       <label class="setup-card__timer-header">
         <Timer :size="18" />
         <input type="checkbox" v-model="tournament.preferences.timeLimitEnabled" />
@@ -369,7 +382,7 @@
         <span class="setup-card__hint">{{ $t('modals.prizePlacesHint') }}</span>
       </div>
 
-      <div v-if="!isClub" class="setup-card__timer-section">
+      <div v-if="!isClub && !isGrandRoundRobin" class="setup-card__timer-section">
         <div class="setup-card__timer-header setup-card__timer-header--static">
           <ListOrdered :size="18" />
           <span>{{ $t('modals.perRoundScoringGeneric') }}</span>
@@ -395,7 +408,7 @@
         </div>
       </div>
 
-      <div class="setup-card__field">
+      <div v-if="!isGrandRoundRobin" class="setup-card__field">
         <label class="setup-card__label">{{ $t('modals.technicalScore') }}</label>
         <div class="setup-card__row">
           <div class="setup-card__row-item">
@@ -428,7 +441,7 @@
         <span class="setup-card__hint">{{ $t('modals.maxScoreHint') }}</span>
       </div>
 
-      <div class="setup-card__timer-section">
+      <div v-if="!isGrandRoundRobin" class="setup-card__timer-section">
         <div class="setup-card__timer-header setup-card__timer-header--static">
           <LayoutGrid :size="18" />
           <span>{{ $t('modals.lanesSection') }}</span>
@@ -490,11 +503,11 @@
       <button
         class="setup-card__start"
         data-testid="btn-draw-first-round"
-        :disabled="!!lanesError"
+        :disabled="starting || (!isGrandRoundRobin && !!lanesError)"
         @click="$emit('draw')"
       >
         <Play :size="18" />
-        {{ $t('setup.drawFirstRound') }}
+        {{ $t(isGrandRoundRobin ? 'grandRoundRobin.start' : 'setup.drawFirstRound') }}
       </button>
       <span v-if="showRemove" class="setup-card__or">{{ $t('common.or') }}</span>
       <button
@@ -520,6 +533,7 @@
 import { isClubCompetition } from '@/services/club-encounter';
 import GroupDrawMethod from '@/components/partials/GroupDrawMethod';
 import { isValidPoulesTeamCount } from '@/services/draw';
+import { GRAND_ROUND_ROBIN } from '@/services/tournament-systems';
 import { Play, Trash2, ChevronDown, Timer, ListOrdered, Trophy, Info, LayoutGrid } from 'lucide-vue-next';
 
 export default {
@@ -527,6 +541,7 @@ export default {
   components: { GroupDrawMethod, Play, Trash2, ChevronDown, Timer, ListOrdered, Trophy, Info, LayoutGrid },
   emits: [
     'draw',
+    'select-grand-round-robin',
     'remove',
     'update:teamsInGroup',
     'update:groupRoundsCount',
@@ -542,6 +557,7 @@ export default {
     tournament: { type: Object, required: true },
     isTournamentB: { type: Boolean, default: false },
     showRemove: { type: Boolean, default: true },
+    starting: { type: Boolean, default: false },
     teamsInGroup: { type: Number, default: null },
     groupRoundsCount: { type: Number, default: null },
     setupPlayOff: { type: Boolean, default: false },
@@ -555,6 +571,7 @@ export default {
   data() {
     return {
       showAdvancedSettings: false,
+      grandRoundRobinSystem: GRAND_ROUND_ROBIN,
       lastRecommendedSwissRounds: null,
     };
   },
@@ -584,6 +601,9 @@ export default {
     },
   },
   computed: {
+    isGrandRoundRobin() {
+      return this.tournament.system === GRAND_ROUND_ROBIN;
+    },
     isClub() {
       return isClubCompetition(this.tournament);
     },

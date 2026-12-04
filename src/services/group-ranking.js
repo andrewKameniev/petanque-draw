@@ -9,12 +9,14 @@
  */
 export function computeGroupStats(group, allRoundGames, { filterByGroup = null, includeStatuses = null } = {}) {
   const teamWins = {};
+  const teamGamesPlayed = {};
   const teamPointsPlus = {};
   const teamPointsMinus = {};
   const teamSet = new Set();
 
   group.forEach((t) => {
     teamWins[t.title] = 0;
+    teamGamesPlayed[t.title] = 0;
     teamPointsPlus[t.title] = 0;
     teamPointsMinus[t.title] = 0;
     teamSet.add(t.title);
@@ -30,6 +32,8 @@ export function computeGroupStats(group, allRoundGames, { filterByGroup = null, 
       if (!teamSet.has(t1) || !teamSet.has(t2)) return;
       const s1 = Number(game.team_1_score);
       const s2 = Number(game.team_2_score);
+      teamGamesPlayed[t1]++;
+      teamGamesPlayed[t2]++;
       teamPointsPlus[t1] += s1;
       teamPointsMinus[t1] += s2;
       teamPointsPlus[t2] += s2;
@@ -45,6 +49,7 @@ export function computeGroupStats(group, allRoundGames, { filterByGroup = null, 
   return group.map((team) => ({
     ...team,
     wins: teamWins[team.title] || 0,
+    gamesPlayed: teamGamesPlayed[team.title] || 0,
     pointsPlus: teamPointsPlus[team.title] || 0,
     pointsMinus: teamPointsMinus[team.title] || 0,
   }));
@@ -92,10 +97,13 @@ export function rankBarrageGroups(tournament) {
 export function rankRoundRobinGroups(tournament, rankGroupByRegulations) {
   if (!tournament.groups) return [];
   if (!tournament.games?.length) return tournament.groups.map((g) => g.slice());
-  return tournament.groups.map((group) => {
-    const stats = computeGroupStats(group, tournament.games, { includeStatuses: FINISHED_STATUSES });
-    return rankGroupByRegulations(stats, tournament.games);
-  });
+  return tournament.groups.map((group) => rankRoundRobin(group, tournament.games, rankGroupByRegulations));
+}
+
+export function rankRoundRobin(teams, games, rankGroupByRegulations) {
+  if (!teams.length) return [];
+  const stats = computeGroupStats(teams, games, { includeStatuses: FINISHED_STATUSES });
+  return rankGroupByRegulations(stats, games);
 }
 
 /**

@@ -1,6 +1,7 @@
 import { equalTo, get, orderByChild, query, ref, remove, set, update } from 'firebase/database';
 import { database as db } from '@/firebase';
 import { getTournamentMain, getTournamentMetadata } from '@/services/tournament-record';
+import { GRAND_ROUND_ROBIN } from '@/services/tournament-systems';
 
 const SUPER_ADMIN_EMAIL = 'nemo15.alex@gmail.com';
 
@@ -80,7 +81,7 @@ export function buildArchiveIndexEntry(tournament, { ownerUid }) {
     system: main?.system || null,
     firstTeamPlayers: main?.teams?.[0]?.players?.length || 0,
     teamsCount: main?.teams?.length || main?.tirParticipants?.length || 0,
-    roundsPlayed: main?.games?.length || 0,
+    roundsPlayed: main?.system === GRAND_ROUND_ROBIN ? 0 : main?.games?.length || 0,
     ownerUid,
     visibility: 'public',
     portalId: metadata.portalIdTournament || null,

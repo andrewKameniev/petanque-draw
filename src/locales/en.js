@@ -127,6 +127,7 @@ export default {
     system: 'System',
     swiss: 'Swiss',
     groups: 'Groups (Round)',
+    grandRoundRobin: 'Grand Round Robin',
     playoff: 'Play-off',
     supermele: 'Supermele',
     poules: 'Poules (Barrage)',
@@ -451,6 +452,18 @@ export default {
     cochonettesHint: 'Number of extra cochonettes per game',
     min: 'min',
     removeHint: 'This action cannot be undone',
+  },
+  grandRoundRobin: {
+    setupHint:
+      'Each team plays every other team once. Teams arrange their own matches and results can be entered in any order.',
+    start: 'Generate matches',
+    matches: 'Matches',
+    findMatches: 'Find matches by team',
+    noMatchesFound: 'No matches found',
+    enterScore: 'Enter score',
+    finishConfirm: 'Finish the tournament? Only saved results count in the final standings.',
+    reopen: 'Reopen tournament',
+    reopenConfirm: 'Reopen the tournament to enter or edit scores?',
   },
   setup: {
     readyToStart: 'Tournament setup',

@@ -24,6 +24,7 @@
             }}</span>
           </div>
           <div
+            v-if="!isGrandRoundRobin"
             class="tv__timer-box"
             :class="{ 'tv__timer-box--ended': timerEnded, 'tv__timer-box--paused': timerPaused }"
           >
@@ -58,8 +59,10 @@
       <main class="tv__main">
         <section
           v-if="
-            !tournament.roundIsActive &&
-            (!tournament.games || !tournament.games.length || (tournament.games.length === 1 && !hasFinishedGames))
+            isGrandRoundRobin
+              ? !tournament.games?.length
+              : !tournament.roundIsActive &&
+                (!tournament.games?.length || (tournament.games.length === 1 && !hasFinishedGames))
           "
           class="tv__registration"
         >
@@ -112,7 +115,7 @@
           <!-- Default: flat grid -->
           <div v-else class="tv__matches-grid" :class="gridDensity" :style="gridStyle">
             <div v-for="(game, index) in sortedGames" :key="index" class="tv__card" :class="cardClass(game)">
-              <div class="tv__card-top">
+              <div v-if="!isGrandRoundRobin" class="tv__card-top">
                 <span class="tv__card-lane" :class="laneClass(game)">{{ game._lane }}</span>
               </div>
               <div class="tv__card-main">
@@ -410,8 +413,8 @@
               <th>Команда</th>
               <th>І</th>
               <th>В</th>
-              <th>КБ</th>
-              <th>МБ</th>
+              <th v-if="!isGrandRoundRobin">КБ</th>
+              <th v-if="!isGrandRoundRobin">МБ</th>
               <th>Очки</th>
             </tr>
           </thead>
@@ -428,8 +431,8 @@
               <td class="tv__table-name">{{ formatName(team.title) }}</td>
               <td>{{ team.gamesPlayed }}</td>
               <td>{{ team.wins }}</td>
-              <td>{{ team.buhgolts }}</td>
-              <td>{{ team.smallBuhgolts }}</td>
+              <td v-if="!isGrandRoundRobin">{{ team.buhgolts }}</td>
+              <td v-if="!isGrandRoundRobin">{{ team.smallBuhgolts }}</td>
               <td>{{ team.pointsPlus }}:{{ team.pointsMinus }}</td>
             </tr>
           </tbody>
@@ -482,6 +485,7 @@ import headerWoman from '@/assets/img/tv-header-woman.png';
 import { getTournamentGroup, getTournamentMetadata } from '@/services/tournament-record';
 import { createLiveTournamentSource } from '@/services/live-tournament';
 import { resolveTournamentSource } from '@/services/tournament-ref';
+import { GRAND_ROUND_ROBIN } from '@/services/tournament-systems';
 
 export default {
   name: 'TvDashboard',
@@ -540,6 +544,9 @@ export default {
   computed: {
     tournament() {
       return getTournamentGroup(this.tournamentRecord, 'A');
+    },
+    isGrandRoundRobin() {
+      return this.tournament?.system === GRAND_ROUND_ROBIN;
     },
     tournamentMetadata() {
       return getTournamentMetadata(this.tournamentRecord);
@@ -661,6 +668,7 @@ export default {
     },
     systemSummary() {
       if (!this.tournament) return '';
+      if (this.isGrandRoundRobin) return this.$t('teams.grandRoundRobin');
       const prefs = this.tournament.preferences;
       if (this.isGroupsMode) {
         const groupCount = this.tournament.groups.length;

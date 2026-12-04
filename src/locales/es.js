@@ -128,6 +128,7 @@ export default {
     system: 'Sistema',
     swiss: 'Suizo',
     groups: 'Grupos (todos contra todos)',
+    grandRoundRobin: 'Gran todos contra todos',
     playoff: 'Play-off',
     supermele: 'Supermelé',
     poules: 'Poules (barrage)',
@@ -443,6 +444,18 @@ export default {
     cochonettesHint: 'Número de cochonnettes adicionales por partida',
     min: 'min',
     removeHint: 'Esta acción no se puede deshacer',
+  },
+  grandRoundRobin: {
+    setupHint:
+      'Cada equipo juega una vez contra todos los demás. Los equipos acuerdan cuándo jugar y los resultados se pueden registrar en cualquier orden.',
+    start: 'Generar partidos',
+    matches: 'Partidos',
+    findMatches: 'Buscar partidos por equipo',
+    noMatchesFound: 'No se encontraron partidos',
+    enterScore: 'Registrar resultado',
+    finishConfirm: '¿Finalizar el torneo? Solo cuentan los resultados guardados para la clasificación final.',
+    reopen: 'Reabrir torneo',
+    reopenConfirm: '¿Reabrir el torneo para registrar o editar resultados?',
   },
   setup: {
     readyToStart: 'Configuración del torneo',

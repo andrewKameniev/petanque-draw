@@ -254,14 +254,18 @@
           :only-qualifying="true"
           :is-for-protocol="true"
           :team-titles="protocolTitles"
-          section-title="Результати кожного раунду"
+          :section-title="isGrandRoundRobin ? $t('teams.results') : 'Результати кожного раунду'"
         />
         <Ranking
           :tournament="tournament"
           :rankingTeams="rankingTeams"
           :is-for-protocol="true"
           :team-titles="protocolTitles"
-          :section-title="`Результати відбіркових ігор <span class='is-size-5'>(${tournament.system === 'swiss' ? 'швейцарська' : 'кругова'} система (${tournament.games.length} раундів))</span>`"
+          :section-title="
+            isGrandRoundRobin
+              ? $t('teams.ranking')
+              : `Результати відбіркових ігор <span class='is-size-5'>(${tournament.system === 'swiss' ? 'швейцарська' : 'кругова'} система (${tournament.games.length} раундів))</span>`
+          "
         />
         <template v-if="tournament.playOff?.length">
           <Results
@@ -428,6 +432,7 @@
 <script>
 import Results from '@/components/partials/Results';
 import { getTournamentRanking, regions } from '@/helpers';
+import { GRAND_ROUND_ROBIN } from '@/services/tournament-systems';
 import {
   formatName,
   getPlayerThirdName,
@@ -514,6 +519,9 @@ export default {
     },
   },
   computed: {
+    isGrandRoundRobin() {
+      return this.tournament.system === GRAND_ROUND_ROBIN;
+    },
     ...mapState(useMainStore, ['currentTournament', 'user']),
     protocolTournamentMeta() {
       return getProtocolTournamentMeta(this.tournament, this.tournamentMeta, this.currentTournament);

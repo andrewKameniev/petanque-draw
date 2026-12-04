@@ -4,7 +4,7 @@
       <h2 class="prefs__title">{{ $t('modals.tournamentPreferences') }}</h2>
       <div class="prefs__body">
         <div class="prefs__list">
-          <div class="prefs__section">
+          <div v-if="!isGrandRoundRobin" class="prefs__section">
             <label class="prefs__section-header">
               <Trophy :size="18" />
               <input type="checkbox" v-model="tournament.preferences.playOffEnabled" :disabled="!!tournament.playOff" />
@@ -25,7 +25,7 @@
             </div>
           </div>
 
-          <div v-if="!isClub" class="prefs__section">
+          <div v-if="!isClub && !isGrandRoundRobin" class="prefs__section">
             <label class="prefs__section-header">
               <Timer :size="18" />
               <input type="checkbox" v-model="tournament.preferences.timeLimitEnabled" />
@@ -76,7 +76,7 @@
             </div>
           </div>
 
-          <div v-if="!isClub" class="prefs__section">
+          <div v-if="!isClub && !isGrandRoundRobin" class="prefs__section">
             <div class="prefs__section-header prefs__section-header--static">
               <ListOrdered :size="18" />
               <span>{{ $t('modals.perRoundScoringGeneric') }}</span>
@@ -153,7 +153,7 @@
             </div>
             <span class="prefs__hint">{{ $t('modals.technicalScoreHint') }}</span>
           </div>
-          <div class="prefs__section">
+          <div v-if="!isGrandRoundRobin" class="prefs__section">
             <div class="prefs__section-header prefs__section-header--static">
               <LayoutGrid :size="18" />
               <span>{{ $t('modals.lanesSection') }}</span>
@@ -261,6 +261,7 @@ import { useMainStore } from '@/stores/main';
 import { isClubCompetition } from '@/services/club-encounter';
 import Modal from '@/components/Modal';
 import { hasTournamentGroup } from '@/services/tournament-record';
+import { GRAND_ROUND_ROBIN } from '@/services/tournament-systems';
 import { Trash2, Timer, Trophy, ListOrdered, Palette, LayoutGrid } from 'lucide-vue-next';
 
 export default {
@@ -285,6 +286,9 @@ export default {
     },
     isClub() {
       return isClubCompetition(this.tournament);
+    },
+    isGrandRoundRobin() {
+      return this.tournament.system === GRAND_ROUND_ROBIN;
     },
     tournamentStarted() {
       const t = this.tournament;
@@ -341,7 +345,7 @@ export default {
   methods: {
     ...mapActions(useMainStore, ['savePreferences', 'showMessage']),
     save() {
-      if (this.lanesError) return;
+      if (!this.isGrandRoundRobin && this.lanesError) return;
       this.savePreferences();
       this.showMessage({ title: this.$t('messages.preferencesSaved') });
       this.$emit('close-modal');

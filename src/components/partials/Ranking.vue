@@ -239,8 +239,13 @@
           </div>
         </div>
       </div>
-      <div v-else-if="(!tournament.system || tournament.system === 'swiss') && !tournament.groups">
-        <div v-if="!isForProtocol && activeRound > 1 && !tournament.playOff" class="has-text-grey is-size-7 mb-2">
+      <div
+        v-else-if="isGrandRoundRobin || ((!tournament.system || tournament.system === 'swiss') && !tournament.groups)"
+      >
+        <div
+          v-if="!isGrandRoundRobin && !isForProtocol && activeRound > 1 && !tournament.playOff"
+          class="has-text-grey is-size-7 mb-2"
+        >
           {{ $t('ranking.roundsPlayed') }}: {{ activeRound - 1 }}
         </div>
         <template v-if="isForProtocol">
@@ -256,8 +261,8 @@
                   <th>{{ $t('ranking.team') }}</th>
                   <th align="center">{{ $t('ranking.games') }}</th>
                   <th align="center">{{ $t('ranking.wins') }}</th>
-                  <th align="center">{{ $t('ranking.buh') }}</th>
-                  <th align="center">{{ $t('ranking.sbuh') }}</th>
+                  <th v-if="!isGrandRoundRobin" align="center">{{ $t('ranking.buh') }}</th>
+                  <th v-if="!isGrandRoundRobin" align="center">{{ $t('ranking.sbuh') }}</th>
                   <th align="center">{{ $t('ranking.points') }}</th>
                   <th v-if="tournament.useRating" align="center">{{ $t('ranking.rating') }}</th>
                 </tr>
@@ -276,8 +281,8 @@
                   <td>{{ teamTitles[team.title] }}</td>
                   <td align="center">{{ team.gamesPlayed }}</td>
                   <td align="center" class="td-highlight">{{ team.wins }}</td>
-                  <td align="center">{{ team.buhgolts }}</td>
-                  <td align="center">{{ team.smallBuhgolts }}</td>
+                  <td v-if="!isGrandRoundRobin" align="center">{{ team.buhgolts }}</td>
+                  <td v-if="!isGrandRoundRobin" align="center">{{ team.smallBuhgolts }}</td>
                   <td align="center" class="nowrap">{{ team.pointsPlus }} : {{ team.pointsMinus }}</td>
                   <td v-if="tournament.useRating" align="center">
                     <span class="rating-badge">{{ team.rating }}</span>
@@ -301,7 +306,12 @@
                   <span class="is-hidden-mobile">{{ $t('ranking.wins') }}</span>
                   <span class="is-hidden-tablet">{{ $t('ranking.winsMobile') }}</span>
                 </th>
-                <th align="center" class="has-tooltip" @click="activeTooltip = activeTooltip === 'buh' ? null : 'buh'">
+                <th
+                  v-if="!isGrandRoundRobin"
+                  align="center"
+                  class="has-tooltip"
+                  @click="activeTooltip = activeTooltip === 'buh' ? null : 'buh'"
+                >
                   <span class="is-hidden-mobile">{{ $t('ranking.buh') }}</span>
                   <span class="is-hidden-tablet">{{ $t('ranking.buhMobile') }}</span>
                   <div v-if="activeTooltip === 'buh'" class="ranking-tooltip">
@@ -309,6 +319,7 @@
                   </div>
                 </th>
                 <th
+                  v-if="!isGrandRoundRobin"
                   align="center"
                   class="has-tooltip"
                   @click="activeTooltip = activeTooltip === 'sbuh' ? null : 'sbuh'"
@@ -356,8 +367,8 @@
                 </td>
                 <td align="center">{{ team.gamesPlayed }}</td>
                 <td align="center" class="td-highlight">{{ team.wins }}</td>
-                <td align="center">{{ team.buhgolts }}</td>
-                <td align="center">{{ team.smallBuhgolts }}</td>
+                <td v-if="!isGrandRoundRobin" align="center">{{ team.buhgolts }}</td>
+                <td v-if="!isGrandRoundRobin" align="center">{{ team.smallBuhgolts }}</td>
                 <td align="center" class="nowrap">{{ team.pointsPlus }} : {{ team.pointsMinus }}</td>
                 <td v-if="tournament.useRating" align="center">
                   <span class="rating-badge">{{ team.rating }}</span>
@@ -596,6 +607,7 @@ import {
 } from '@/helpers';
 import { getQualifiedCountForGroup, getPlayOffTeamsPerGroup } from '@/services/results';
 import { rankBarrageGroups } from '@/services/group-ranking';
+import { GRAND_ROUND_ROBIN } from '@/services/tournament-systems';
 import { Copy, Check, Upload, Trophy } from 'lucide-vue-next';
 import { mapState, mapActions } from 'pinia';
 import { useMainStore } from '@/stores/main';
@@ -872,6 +884,9 @@ export default {
   },
   computed: {
     ...mapState(useMainStore, ['user', 'currentTournament']),
+    isGrandRoundRobin() {
+      return this.tournament.system === GRAND_ROUND_ROBIN;
+    },
     canUseResultActions() {
       return RESULT_ACTION_EMAILS.has(String(this.user?.email || '').toLowerCase());
     },

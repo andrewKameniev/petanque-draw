@@ -2,7 +2,7 @@
   <Modal @close-modal="$emit('close')">
     <div class="edit-result">
       <div class="edit-result__header">
-        <span class="edit-result__title">{{ $t('results.editResultTitle') }}</span>
+        <span class="edit-result__title">{{ title || $t('results.editResultTitle') }}</span>
         <button class="edit-result__close" @click="$emit('close')">
           <X :size="18" />
         </button>
@@ -16,6 +16,9 @@
               class="edit-result__input"
               type="number"
               min="0"
+              :max="maxScore || undefined"
+              :aria-label="game.team_1"
+              :disabled="saving"
               v-model.number="score1"
               @keydown.enter="save"
             />
@@ -23,7 +26,16 @@
           <span class="edit-result__separator">:</span>
           <div class="edit-result__team">
             <label class="edit-result__label">{{ game.team_2 }}</label>
-            <input class="edit-result__input" type="number" min="0" v-model.number="score2" @keydown.enter="save" />
+            <input
+              class="edit-result__input"
+              type="number"
+              min="0"
+              :max="maxScore || undefined"
+              :aria-label="game.team_2"
+              :disabled="saving"
+              v-model.number="score2"
+              @keydown.enter="save"
+            />
           </div>
         </div>
         <p v-if="error" class="edit-result__error">{{ error }}</p>
@@ -32,7 +44,7 @@
         <button class="edit-result__btn edit-result__btn--cancel" @click="$emit('close')">
           {{ $t('common.cancel') }}
         </button>
-        <button class="edit-result__btn edit-result__btn--save" @click="save">
+        <button class="edit-result__btn edit-result__btn--save" :disabled="saving" @click="save">
           {{ $t('results.saveResult') }}
         </button>
       </div>
@@ -43,11 +55,17 @@
 <script>
 import Modal from '@/components/Modal';
 import { X } from 'lucide-vue-next';
+import { MATCH_RESULT_ERROR, validateMatchResult } from '@/services/results';
 
 export default {
   name: 'EditResultModal',
   components: { Modal, X },
-  props: ['game'],
+  props: {
+    game: { type: Object, required: true },
+    title: { type: String, default: '' },
+    maxScore: { type: [Number, String], default: null },
+    saving: { type: Boolean, default: false },
+  },
   emits: ['close', 'save'],
   data() {
     return {
@@ -61,18 +79,18 @@ export default {
   },
   methods: {
     save() {
+      if (this.saving) return;
       this.error = '';
-      const s1 = Number(this.score1);
-      const s2 = Number(this.score2);
-      if (isNaN(s1) || isNaN(s2) || s1 < 0 || s2 < 0) {
+      const error = validateMatchResult({ score1: this.score1, score2: this.score2 }, this.maxScore);
+      if (error === MATCH_RESULT_ERROR.INVALID) {
         this.error = this.$t('games.resultsError');
         return;
       }
-      if (s1 === s2) {
+      if (error === MATCH_RESULT_ERROR.DRAW) {
         this.error = this.$t('games.noDrawsAllowed');
         return;
       }
-      this.$emit('save', { score1: s1, score2: s2 });
+      this.$emit('save', { score1: Number(this.score1), score2: Number(this.score2) });
     },
   },
 };

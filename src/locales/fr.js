@@ -129,6 +129,7 @@ export default {
     system: 'Système',
     swiss: 'Suisse',
     groups: 'Groupes (Round)',
+    grandRoundRobin: 'Grand tournoi toutes rondes',
     playoff: 'Play-off',
     supermele: 'Supermêlée',
     poules: 'Poules (Barrage)',
@@ -447,6 +448,18 @@ export default {
     cochonettesHint: 'Nombre de cochonnets supplémentaires par partie',
     min: 'min',
     removeHint: 'Cette action est irréversible',
+  },
+  grandRoundRobin: {
+    setupHint:
+      'Chaque équipe rencontre toutes les autres une fois. Les équipes conviennent des dates et les résultats peuvent être saisis dans n’importe quel ordre.',
+    start: 'Générer les matchs',
+    matches: 'Matchs',
+    findMatches: 'Rechercher des matchs par équipe',
+    noMatchesFound: 'Aucun match trouvé',
+    enterScore: 'Saisir le score',
+    finishConfirm: 'Terminer le tournoi ? Seuls les résultats enregistrés comptent pour le classement final.',
+    reopen: 'Rouvrir le tournoi',
+    reopenConfirm: 'Rouvrir le tournoi pour saisir ou modifier les scores ?',
   },
   setup: {
     readyToStart: 'Configuration du tournoi',

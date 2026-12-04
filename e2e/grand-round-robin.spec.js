@@ -36,7 +36,16 @@ test('Grand Round Robin publishes out-of-order results without advancing a round
     await expect(opponent.locator('option[value="Echo"]')).toHaveCount(0);
     await opponent.selectOption('Delta');
     await expect(adminCards).toHaveCount(1);
+    await page.setViewportSize({ width: 390, height: 844 });
+    const header = page.getByTestId('tournament-name-row');
+    const title = await header.locator('strong').boundingBox();
+    const subtitle = await header.getByText('Grand Round Robin', { exact: true }).boundingBox();
+    expect(subtitle.y).toBeGreaterThanOrEqual(title.y + title.height);
+
     await adminCards.getByRole('button', { name: /Enter score/ }).click();
+    const scoreDialog = page.locator('.modal').filter({ has: page.getByRole('heading', { name: 'Enter score' }) });
+    await expect(scoreDialog.getByRole('button')).toHaveCount(3);
+    await expect(scoreDialog.getByRole('button', { name: 'Save', exact: true })).toBeInViewport();
     await page.getByRole('spinbutton', { name: 'Delta' }).fill('13');
     await page.getByRole('spinbutton', { name: 'Echo' }).fill('0');
     await page.getByRole('button', { name: 'Save', exact: true }).click();

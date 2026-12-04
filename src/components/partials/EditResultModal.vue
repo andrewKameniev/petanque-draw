@@ -2,49 +2,46 @@
   <Modal @close-modal="$emit('close')">
     <div class="edit-result">
       <div class="edit-result__header">
-        <span class="edit-result__title">{{ title || $t('results.editResultTitle') }}</span>
-        <button class="edit-result__close" @click="$emit('close')">
-          <X :size="18" />
-        </button>
+        <h2 class="edit-result__title">{{ title || $t('results.editResultTitle') }}</h2>
       </div>
       <div class="edit-result__body">
         <div class="edit-result__teams">
-          <div class="edit-result__team">
-            <label class="edit-result__label">{{ game.team_1 }}</label>
+          <label class="edit-result__team">
+            <span class="edit-result__label">{{ game.team_1 }}</span>
             <input
               ref="score1"
               class="edit-result__input"
               type="number"
+              inputmode="numeric"
               min="0"
               :max="maxScore || undefined"
-              :aria-label="game.team_1"
               :disabled="saving"
               v-model.number="score1"
               @keydown.enter="save"
             />
-          </div>
-          <span class="edit-result__separator">:</span>
-          <div class="edit-result__team">
-            <label class="edit-result__label">{{ game.team_2 }}</label>
+          </label>
+          <span class="edit-result__separator" aria-hidden="true">:</span>
+          <label class="edit-result__team">
+            <span class="edit-result__label">{{ game.team_2 }}</span>
             <input
               class="edit-result__input"
               type="number"
+              inputmode="numeric"
               min="0"
               :max="maxScore || undefined"
-              :aria-label="game.team_2"
               :disabled="saving"
               v-model.number="score2"
               @keydown.enter="save"
             />
-          </div>
+          </label>
         </div>
-        <p v-if="error" class="edit-result__error">{{ error }}</p>
+        <p v-if="error" class="edit-result__error" role="alert">{{ error }}</p>
       </div>
       <div class="edit-result__footer">
-        <button class="edit-result__btn edit-result__btn--cancel" @click="$emit('close')">
+        <button type="button" class="edit-result__btn edit-result__btn--cancel" @click="$emit('close')">
           {{ $t('common.cancel') }}
         </button>
-        <button class="edit-result__btn edit-result__btn--save" :disabled="saving" @click="save">
+        <button type="button" class="edit-result__btn edit-result__btn--save" :disabled="saving" @click="save">
           {{ $t('results.saveResult') }}
         </button>
       </div>
@@ -54,12 +51,11 @@
 
 <script>
 import Modal from '@/components/Modal';
-import { X } from 'lucide-vue-next';
 import { MATCH_RESULT_ERROR, validateMatchResult } from '@/services/results';
 
 export default {
   name: 'EditResultModal',
-  components: { Modal, X },
+  components: { Modal },
   props: {
     game: { type: Object, required: true },
     title: { type: String, default: '' },
@@ -97,95 +93,59 @@ export default {
 </script>
 
 <style scoped>
-.edit-result {
-  display: flex;
-  flex-direction: column;
-  min-width: 480px;
-}
-
-@media screen and (max-width: 520px) {
-  .edit-result {
-    min-width: auto;
-  }
-}
-
 .edit-result__header {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  min-height: 2.75rem;
+  padding-inline-end: 2.75rem;
   padding-bottom: 0.75rem;
-  margin-bottom: 0.75rem;
   border-bottom: 1px solid var(--color-border);
 }
 
 .edit-result__title {
-  font-size: 1rem;
-  font-weight: 600;
-}
-
-.edit-result__close {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 28px;
-  height: 28px;
-  border: none;
-  border-radius: 6px;
-  background: transparent;
-  color: var(--color-text-muted);
-  cursor: pointer;
-  transition:
-    background 0.15s,
-    color 0.15s;
-}
-
-.edit-result__close:hover {
-  background: var(--color-surface-hover);
+  margin: 0;
   color: var(--color-text);
+  font-size: 1.125rem;
+  font-weight: 600;
+  line-height: 1.3;
 }
 
 .edit-result__body {
-  padding: 0.75rem 0 1.25rem;
+  padding-block: 1.25rem;
 }
 
 .edit-result__teams {
-  display: flex;
-  align-items: center;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   gap: 0.75rem;
-  justify-content: center;
 }
 
 .edit-result__team {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.5rem;
-  flex: 1;
+  display: grid;
+  grid-template-rows: 1fr auto;
+  justify-items: center;
+  gap: 0.625rem;
 }
 
 .edit-result__label {
+  align-self: end;
+  overflow-wrap: anywhere;
+  color: var(--color-text);
   font-weight: 600;
-  font-size: 0.95rem;
   text-align: center;
-  white-space: nowrap;
-}
-
-@media screen and (max-width: 520px) {
-  .edit-result__label {
-    white-space: normal;
-    overflow-wrap: break-word;
-  }
+  line-height: 1.3;
 }
 
 .edit-result__input {
-  width: 70px;
+  width: 4.5rem;
+  max-width: 100%;
+  height: 2.75rem;
   text-align: center;
   font-size: 1.25rem;
   font-weight: 700;
-  padding: 0.5rem;
   border: 2px solid var(--color-border);
   border-radius: 8px;
-  background: var(--color-surface, var(--color-white));
+  background: var(--color-surface);
   color: var(--color-text);
   outline: none;
   transition: border-color 0.15s;
@@ -196,33 +156,39 @@ export default {
 }
 
 .edit-result__separator {
-  font-size: 1.5rem;
+  align-self: end;
+  font-size: 1.375rem;
   font-weight: 700;
+  line-height: 2.75rem;
   color: var(--color-text-muted);
-  margin-top: 1.5rem;
 }
 
 .edit-result__error {
-  color: var(--color-error, #e53935);
+  color: var(--color-error);
   text-align: center;
   margin-top: 0.75rem;
   font-size: 0.9rem;
 }
 
 .edit-result__footer {
-  display: flex;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 9rem));
   gap: 0.5rem;
-  justify-content: flex-end;
+  justify-content: end;
 }
 
 .edit-result__btn {
-  padding: 0.5rem 1.25rem;
-  font-size: 1rem;
+  min-height: 2.5rem;
+  padding: 0.5rem 0.75rem;
+  overflow-wrap: anywhere;
+  font-size: 0.9375rem;
   font-weight: 500;
   border-radius: 6px;
   border: 1px solid;
   cursor: pointer;
-  transition: all 0.15s;
+  transition:
+    background 0.15s,
+    border-color 0.15s;
 }
 
 .edit-result__btn--cancel {
@@ -239,7 +205,7 @@ export default {
 .edit-result__btn--save {
   background: var(--color-primary);
   border-color: var(--color-primary);
-  color: var(--color-btn-text, #fff);
+  color: var(--color-btn-text);
 }
 
 .edit-result__btn--save:hover {

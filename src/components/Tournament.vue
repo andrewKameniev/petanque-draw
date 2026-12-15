@@ -122,6 +122,33 @@
         <div class="content tabs-content" v-if="activeTab === 'teams'">
           <ClubRosterSetup v-if="isClub" :tournament="tournament" />
           <template v-else>
+            <form
+              v-if="canRefreshPortalRoster"
+              class="bottom-actions__row mb-4"
+              @submit.prevent="onRefreshPortalRoster"
+            >
+              <input
+                v-if="!portalRosterId"
+                v-model.trim="portalRosterIdInput"
+                class="input portal-roster-id"
+                type="text"
+                inputmode="numeric"
+                pattern="[1-9][0-9]*"
+                required
+                :disabled="refreshingPortalRoster"
+                :aria-label="$t('teams.tournamentId')"
+                :placeholder="$t('teams.tournamentId')"
+              />
+              <button
+                type="submit"
+                class="bottom-actions__btn bottom-actions__btn--purple-outline"
+                data-testid="btn-refresh-portal-roster"
+                :disabled="refreshingPortalRoster"
+              >
+                <RefreshCw :size="16" aria-hidden="true" />
+                {{ $t(refreshingPortalRoster ? 'teams.importing' : 'grandRoundRobin.refreshPortalRoster') }}
+              </button>
+            </form>
             <AddTeam
               v-if="
                 isOwnerOrAdmin &&
@@ -267,7 +294,7 @@
               {{ $t('games.restoreRound') }}
             </button>
             <button
-              v-if="tournamentStarted"
+              v-if="tournamentStarted && !isGrandRoundRobin"
               data-testid="btn-preferences"
               class="bottom-actions__btn bottom-actions__btn--purple-outline"
               @click="showPreferences = true"
@@ -369,7 +396,7 @@
       @cancel="showPlayoffConfirm = false"
     />
     <Preferences
-      v-if="showPreferences"
+      v-if="showPreferences && !isGrandRoundRobin"
       @close-modal="showPreferences = false"
       @remove-tournament="
         showPreferences = false;
@@ -434,6 +461,7 @@ import { isClubCompetition, clubAbsenceGame } from '@/services/club-encounter';
 import { validateClubCompetitionStart } from '@/services/club-competition';
 import TournamentNav from '@/components/ui/TournamentNav.vue';
 import { GRAND_ROUND_ROBIN } from '@/services/tournament-systems';
+import { canRefreshGrandRoundRobinRoster } from '@/services/grand-round-robin-roster';
 import {
   getPlayoffPlaces,
   getCombinedTotal,
@@ -478,10 +506,14 @@ export default {
       playoffTimeLimitEnabled: true,
       pendingClubImport: null,
       startingGrandRoundRobin: false,
+      portalRosterIdInput: '',
       pinnedState: localStorage.getItem('petanqueDrawPinned'),
     };
   },
   watch: {
+    currentTournamentIndex() {
+      this.portalRosterIdInput = '';
+    },
     tabs(availableTabs) {
       if (!availableTabs.some((tab) => tab.id === this.activeTab)) this.activeTab = 'games';
     },
@@ -553,7 +585,26 @@ export default {
       'replaceTournamentTeam',
       'selectGrandRoundRobin',
       'startGrandRoundRobin',
+      'refreshGrandRoundRobinRoster',
     ]),
+    async onRefreshPortalRoster() {
+      try {
+        const added = await this.refreshGrandRoundRobinRoster(this.portalRosterIdInput);
+        if (added === null) return;
+        this.showMessage({
+          title: this.$t('grandRoundRobin.refreshPortalRoster'),
+          text: added
+            ? this.$t('grandRoundRobin.portalRosterAdded', { count: added }, added)
+            : this.$t('grandRoundRobin.portalRosterUnchanged'),
+        });
+      } catch {
+        this.showMessage({
+          title: this.$t('messages.error'),
+          text: this.$t('grandRoundRobin.portalRosterError'),
+          type: 'error',
+        });
+      }
+    },
     async onRemoveTournamentB() {
       this.showRemoveBConfirm = false;
       if (!this.isOwnerOrAdmin || !this.hasTournamentB) return;
@@ -1280,6 +1331,13 @@ export default {
     },
   },
   computed: {
+    ...mapState(useMainStore, { refreshingPortalRoster: '_portalRosterRefreshPending' }),
+    canRefreshPortalRoster() {
+      return !!this.user && this.isOwnerOrAdmin && canRefreshGrandRoundRobinRoster(this.tournament);
+    },
+    portalRosterId() {
+      return this.tournamentWrapper.portalIdTournament || this.tournament.portalIdTournament;
+    },
     isGrandRoundRobin() {
       return this.tournament.system === GRAND_ROUND_ROBIN;
     },
@@ -1466,6 +1524,10 @@ export default {
   flex-wrap: wrap;
   align-items: center;
   gap: 0.5rem;
+}
+
+.portal-roster-id {
+  width: min(100%, 13rem);
 }
 
 .bottom-actions__tooltip-wrapper {

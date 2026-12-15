@@ -45,6 +45,7 @@ const STATE_FIELDS = [
   '_activePlayoffMatchPath',
   '_activeTeamPlayoffMatchPath',
   '_clubSavePending',
+  '_portalRosterRefreshPending',
   'archiveIndex',
   'currentTournamentIndex',
   'isAdmin',
@@ -72,7 +73,7 @@ const ACTIONS = `
   addCollaborator addRoundToGames addTeamToStore addToSaved addTournament addTournamentBTeams
   changeClubCompetition changeDrawType changeTournamentName clearRoundTimer clearTeams completeTournamentBElimination endRound
   endRoundTimer fetchArchiveIndex fetchSavedTournaments finishTournament getTournaments hideMessage initTournamentB leaveSharedTournament
-  loadSharedTournament loginUser pauseRoundTimer removeCollaborator removeSavedTournament removeTeam removeTournament
+  loadSharedTournament loginUser pauseRoundTimer refreshGrandRoundRobinRoster removeCollaborator removeSavedTournament removeTeam removeTournament
   removeTournamentB renameSavedTournament replaceTournamentTeam restartRoundTimer restoreRound resumeRoundTimer revertFinishTournament
   saveCadrageScores saveGrandRoundRobinResult saveLanesToTeams savePreferences saveTournamentData selectGrandRoundRobin setActiveBracketMatchPath setActiveCadrageIndex
   setActiveGameMatchPath setActiveGroup setActivePlayoffMatchPath setActiveTeamPlayoffMatchPath setActiveTournament

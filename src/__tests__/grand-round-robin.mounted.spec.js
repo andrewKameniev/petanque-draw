@@ -3,15 +3,20 @@
 import { flushPromises, mount } from '@vue/test-utils';
 import { createPinia, setActivePinia } from 'pinia';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { onValue, update } from 'firebase/database';
+import { get, onValue, update } from 'firebase/database';
 import Tournament from '@/components/Tournament.vue';
 import GrandRoundRobinMatches from '@/components/partials/GrandRoundRobinMatches.vue';
 import { getTeamsRanking, getTournamentRanking } from '@/helpers';
 import { createTournamentData } from '@/services/tournament-record';
+import { fetchPortalTournament } from '@/services/portal';
 import { GRAND_ROUND_ROBIN } from '@/services/tournament-systems';
 import { useMainStore } from '@/stores/main';
 
 vi.mock('@/firebase', () => ({ database: {} }));
+vi.mock('@/services/portal', async (importOriginal) => ({
+  ...(await importOriginal()),
+  fetchPortalTournament: vi.fn(),
+}));
 vi.mock('firebase/database', () => ({
   getDatabase: vi.fn(),
   ref: vi.fn((_database, path) => path),
@@ -141,6 +146,7 @@ describe('Grand Round Robin', () => {
     expect(actions.text()).not.toContain('setup.redraw');
     expect(actions.text()).not.toContain('games.restoreRound');
     expect(actions.text()).not.toContain('setup.autoFillScores');
+    expect(actions.find('[data-testid="btn-preferences"]').exists()).toBe(false);
 
     await actions.get('[data-testid="btn-finish-tournament"]').trigger('click');
     await wrapper.get('[data-testid="btn-confirm-finish"]').trigger('click');
@@ -150,6 +156,63 @@ describe('Grand Round Robin', () => {
     await wrapper.get('[data-testid="btn-confirm-revert-round"]').trigger('click');
     expect(store.activeTournament.tournamentIsFinished).toBe(false);
     expect(store.activeTournament.games[0][0]).toEqual(game);
+    wrapper.unmount();
+  });
+
+  it('adds late Portal registrations and leaves every existing fixture and score in place', async () => {
+    store.activeTournament.teams[0].portalTeamId = 1;
+    store.selectGrandRoundRobin();
+    await store.startGrandRoundRobin();
+    await store.saveGrandRoundRobinResult(0, { score1: 13, score2: 7 });
+    const previousMatches = JSON.parse(JSON.stringify(store.activeTournament.games[0]));
+    const snapshot = () => ({ val: () => JSON.parse(JSON.stringify(store.currentTournament)) });
+    get.mockImplementation(async () => snapshot());
+    fetchPortalTournament.mockResolvedValue({
+      teams: [
+        { id: '1', name: 'Renamed Alpha' },
+        { id: 2, name: ' bravo ' },
+        { id: 6, name: 'Foxtrot', players: [{ id: 60, surname: 'Foxtrot' }], power: '14' },
+        { id: '6', name: 'Duplicate Foxtrot' },
+        { id: 7, name: 'Golf' },
+      ],
+    });
+    const wrapper = mount(Tournament, { global: { ...global, plugins: [pinia] } });
+    await wrapper.get('#tab-teams').trigger('click');
+    await wrapper.get('form input[pattern]').setValue('42');
+    await wrapper.get('form').trigger('submit');
+    await flushPromises();
+
+    expect(fetchPortalTournament).toHaveBeenCalledWith('42');
+    expect(store.currentTournament.portalIdTournament).toBe('42');
+    expect(store.activeTournament.teams.slice(5)).toMatchObject([
+      { title: 'Foxtrot', portalTeamId: 6, rating: 14, players: [{ surname: 'Foxtrot' }] },
+      { title: 'Golf', portalTeamId: 7 },
+    ]);
+    const matches = store.activeTournament.games[0];
+    expect(matches).toHaveLength(21);
+    expect(matches.slice(0, 10)).toEqual(previousMatches);
+    expect(new Set(matches.map(({ team_1, team_2 }) => [team_1, team_2].sort().join('/'))).size).toBe(21);
+    expect(matches.at(-1)).toMatchObject({ team_1: 'Foxtrot', team_2: 'Golf', status: 'not_started' });
+    const updates = update.mock.lastCall[1];
+    expect(updates).toMatchObject({
+      'owner/tournaments/league/main/teams/5': { title: 'Foxtrot' },
+      'publicTournaments/owner/league/record/main/teams/5': { title: 'Foxtrot' },
+      'owner/tournaments/league/main/games/0/10': { status: 'not_started' },
+      'publicTournaments/owner/league/record/main/games/0/20': { team_1: 'Foxtrot', team_2: 'Golf' },
+      'owner/tournaments/league/portalRosterRevision': { version: 1 },
+    });
+    expect(Object.keys(updates).some((path) => path.endsWith('/games/0/0'))).toBe(false);
+    expect(
+      Object.keys(updates).some(
+        (path) => path.startsWith('publicTournaments') && path.includes('portalRosterRevision'),
+      ),
+    ).toBe(false);
+    const writeCount = update.mock.calls.length;
+    await wrapper.get('form').trigger('submit');
+    await flushPromises();
+    expect(wrapper.find('form input[pattern]').exists()).toBe(false);
+    expect(update.mock.calls).toHaveLength(writeCount);
+    expect(matches).toHaveLength(21);
     wrapper.unmount();
   });
 

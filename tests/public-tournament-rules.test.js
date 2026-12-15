@@ -107,6 +107,45 @@ describeWithDatabaseEmulator('public tournament projection rules', () => {
     );
   });
 
+  it.each(['legacy', 'main'])(
+    'rejects a stale or closed Grand Round Robin roster append in %s',
+    async (competition) => {
+      const path = 'owner-1/tournaments/league';
+      const group = {
+        system: 'grandRoundRobin',
+        teams: [{ title: 'Alpha' }, { title: 'Bravo' }],
+        games: [[{ team_1: 'Alpha', team_2: 'Bravo', team_1_score: 13, team_2_score: 7 }]],
+      };
+      const prefix = competition === 'legacy' ? '' : 'main/';
+      const record = competition === 'legacy' ? group : { main: group };
+      const collaborators = { scorer: { role: 'scorer' }, admin: { role: 'admin' } };
+      await seed(path, { ...record, collaborators });
+
+      const owner = ref(databaseFor('owner-1'), path);
+      const admin = ref(databaseFor('admin'), path);
+      const scorer = ref(databaseFor('scorer'), path);
+      const append = (version, operation, title) => ({
+        portalRosterRevision: { version, operation, competition },
+        [`${prefix}teams/${version + 1}`]: { title },
+      });
+      await assertFails(update(scorer, append(1, 'scorer', 'Charlie')));
+      await assertSucceeds(update(admin, append(1, 'first', 'Charlie')));
+      await assertFails(update(owner, append(1, 'stale', 'Delta')));
+      await assertSucceeds(update(owner, append(2, 'retry', 'Delta')));
+      await assertSucceeds(update(owner, { [`${prefix}tournamentIsFinished`]: true }));
+      await assertFails(update(admin, append(3, 'closed', 'Echo')));
+
+      const result = await get(owner);
+      expect(
+        result
+          .child(`${prefix}teams`)
+          .val()
+          .map((team) => team.title),
+      ).toEqual(['Alpha', 'Bravo', 'Charlie', 'Delta']);
+      expect(result.child(`${prefix}games/0/0/team_1_score`).val()).toBe(13);
+    },
+  );
+
   it.each(['legacy', 'envelope'])('allows club writes only for owner/admin in a %s record', async (shape) => {
     const tournament = makeClubTournament();
     const record = shape === 'legacy' ? tournament : { main: tournament };

@@ -322,6 +322,7 @@ export default {
     swissTable: 'Tableau suisse',
     copyResults: 'Copier les résultats',
     exportResults: 'Exporter les résultats',
+    export: 'Exporter',
     exportConfirm: 'Êtes-vous sûr de vouloir exporter les résultats vers le portail FPU ?',
     goPlayOff: 'Aller en play-off ?',
     withCadrage: 'Avec cadrage',

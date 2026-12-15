@@ -320,6 +320,7 @@ export default {
     swissTable: 'Swiss table',
     copyResults: 'Copy results',
     exportResults: 'Export results',
+    export: 'Export',
     exportConfirm: 'Are you sure you want to export results to the FPU portal?',
     goPlayOff: 'Go to play-off?',
     withCadrage: 'With cadrage',

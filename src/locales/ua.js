@@ -340,6 +340,7 @@ export default {
     swissTable: 'Таблиця швейцарки',
     copyResults: 'Скопіювати результати',
     exportResults: 'Експортувати результати',
+    export: 'Експортувати',
     exportConfirm: 'Ви впевнені, що хочете експортувати результати на портал ФПУ?',
     goPlayOff: 'Почати плей-оф?',
     withCadrage: 'З кадражем',

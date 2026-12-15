@@ -632,17 +632,22 @@
       <div class="confirm-export">
         <p class="confirm-export__text">{{ $t('ranking.exportConfirm') }}</p>
         <div class="confirm-export__actions">
-          <button class="confirm-export__btn confirm-export__btn--cancel" @click="showExportConfirm = false">
+          <button
+            type="button"
+            class="confirm-export__btn confirm-export__btn--cancel"
+            @click="showExportConfirm = false"
+          >
             {{ $t('common.cancel') }}
           </button>
           <button
+            type="button"
             class="confirm-export__btn confirm-export__btn--confirm"
             @click="
               showExportConfirm = false;
               exportResults();
             "
           >
-            {{ $t('ranking.exportResults') }}
+            {{ $t('ranking.export') }}
           </button>
         </div>
       </div>
@@ -1366,7 +1371,6 @@ export default {
 
 .confirm-export__actions {
   display: flex;
-  flex-wrap: wrap;
   gap: 0.5rem;
   justify-content: flex-end;
 }

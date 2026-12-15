@@ -21,6 +21,7 @@ with optional Tournament B data under `tournamentB`.
   createdAt,
   tournamentMessage,
   portalIdTournament,
+  portalRosterRevision?,        // internal Grand Round Robin roster refresh marker
   collaborators,
   activeGroup: "A" | "B",
   main: CompetitionData,
@@ -40,6 +41,7 @@ under `groupB` and older records may contain only a subset of its fields.
   date,
   tournamentMessage,
   portalIdTournament,
+  portalRosterRevision?,
   collaborators,
   activeGroup: "A" | "B",
   // CompetitionData fields also live here

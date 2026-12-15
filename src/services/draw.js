@@ -819,9 +819,9 @@ function rotateRoundRobinScheme(scheme) {
   bottom.splice(0, 1);
 }
 
-export function drawGrandRoundRobinMatches(teams) {
+export function drawGrandRoundRobinMatches(teams, existingTeamCount = 0) {
   return teams.flatMap((team, index) =>
-    teams.slice(index + 1).map((opponent) => ({
+    teams.slice(Math.max(index + 1, existingTeamCount)).map((opponent) => ({
       team_1: team.title,
       team_2: opponent.title,
       team_1_score: null,

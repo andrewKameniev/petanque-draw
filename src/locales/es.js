@@ -321,6 +321,7 @@ export default {
     swissTable: 'Tabla suiza',
     copyResults: 'Copiar resultados',
     exportResults: 'Exportar resultados',
+    export: 'Exportar',
     exportConfirm: '¿Seguro que quieres exportar los resultados al portal FPU?',
     goPlayOff: '¿Ir al play-off?',
     withCadrage: 'Con cadrage',
@@ -448,6 +449,11 @@ export default {
     removeHint: 'Esta acción no se puede deshacer',
   },
   grandRoundRobin: {
+    refreshPortalRoster: 'Actualizar participantes desde el portal',
+    portalRosterAdded: 'Se añadió {count} participante. | Se añadieron {count} participantes.',
+    portalRosterUnchanged: 'No hay nuevas inscripciones en el portal.',
+    portalRosterError:
+      'No se pudo actualizar la lista desde el portal. Comprueba el ID del torneo y vuelve a intentarlo.',
     setupHint:
       'Cada equipo juega una vez contra todos los demás. Los equipos acuerdan cuándo jugar y los resultados se pueden registrar en cualquier orden.',
     start: 'Generar partidos',

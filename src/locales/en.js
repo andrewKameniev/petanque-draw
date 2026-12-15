@@ -320,6 +320,7 @@ export default {
     swissTable: 'Swiss table',
     copyResults: 'Copy results',
     exportResults: 'Export results',
+    export: 'Export',
     exportConfirm: 'Are you sure you want to export results to the FPU portal?',
     goPlayOff: 'Go to play-off?',
     withCadrage: 'With cadrage',
@@ -456,6 +457,10 @@ export default {
     removeHint: 'This action cannot be undone',
   },
   grandRoundRobin: {
+    refreshPortalRoster: 'Refresh roster from Portal',
+    portalRosterAdded: '{count} new participant added. | {count} new participants added.',
+    portalRosterUnchanged: 'No new registrations on the Portal.',
+    portalRosterError: 'Could not refresh the roster from the Portal. Check the tournament ID and try again.',
     setupHint:
       'Each team plays every other team once. Teams arrange their own matches and results can be entered in any order.',
     start: 'Generate matches',

@@ -454,6 +454,12 @@ export function createTournamentSyncRuntime(store, dependencies = {}) {
       });
     };
 
+    ['portalIdTournament', 'portalRosterRevision'].forEach((path) => {
+      subscribePath(path, (value, local) => {
+        if (value !== undefined) local[path] = value;
+      });
+    });
+
     if (isTournamentEnvelope(tournament)) {
       const mainPrefix = getTournamentStorageTarget(tournament, 'A').prefix;
       const groupBPrefix = getTournamentStorageTarget(tournament, 'B', { allowFallback: false }).prefix;

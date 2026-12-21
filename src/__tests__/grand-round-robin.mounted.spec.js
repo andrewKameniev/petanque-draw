@@ -179,8 +179,11 @@ describe('Grand Round Robin', () => {
     });
     const wrapper = mount(Tournament, { global: { ...global, plugins: [pinia] } });
     await wrapper.get('#tab-teams').trigger('click');
-    await wrapper.get('form input[pattern]').setValue('42');
-    await wrapper.get('form').trigger('submit');
+    const portalPanel = wrapper.get('[data-testid="team-replacement-panel"]');
+    expect(portalPanel.text()).toContain('grandRoundRobin.refreshPortalRosterHint');
+    expect(portalPanel.get('[data-testid="team-replacement-open"]').text()).toBe('teams.replaceTeam');
+    await portalPanel.get('input[pattern]').setValue('42');
+    await portalPanel.get('form').trigger('submit');
     await flushPromises();
 
     expect(fetchPortalTournament).toHaveBeenCalledWith('42');

@@ -455,7 +455,11 @@ export default {
   grandRoundRobin: {
     refreshPortalRoster: 'Actualiser les participants depuis le portail',
     portalRosterAdded: '{count} nouveau participant ajouté. | {count} nouveaux participants ajoutés.',
-    portalRosterUnchanged: 'Aucune nouvelle inscription sur le portail.',
+    portalRosterRemoved: '{count} participant retiré. | {count} participants retirés.',
+    portalRosterUnchanged: 'La liste des participants est à jour.',
+    portalRosterRemoveConfirm: 'Retirer ces participants et leurs matchs du tournoi ?',
+    portalRosterResultsRemoved: 'Ces résultats seront supprimés.',
+    portalRosterConfirmButton: 'Retirer les participants',
     portalRosterError:
       'Impossible d’actualiser la liste depuis le portail. Vérifiez l’identifiant du tournoi et réessayez.',
     setupHint:

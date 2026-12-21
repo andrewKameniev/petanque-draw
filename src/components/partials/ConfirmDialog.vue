@@ -2,6 +2,7 @@
   <Modal @close-modal="$emit('cancel')">
     <div class="confirm-dialog">
       <p class="confirm-dialog__text">{{ message }}</p>
+      <slot />
       <div class="confirm-dialog__actions">
         <button class="confirm-dialog__btn confirm-dialog__btn--cancel" @click="$emit('cancel')">
           {{ cancelLabel }}

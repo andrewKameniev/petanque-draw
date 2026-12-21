@@ -459,8 +459,12 @@ export default {
   grandRoundRobin: {
     refreshPortalRoster: 'Оновити учасників з порталу',
     portalRosterAdded: 'Додано {count} учасника. | Додано {count} учасників. | Додано {count} учасників.',
-    portalRosterUnchanged: 'На порталі немає нових реєстрацій.',
+    portalRosterRemoved: 'Видалено {count} учасника. | Видалено {count} учасників. | Видалено {count} учасників.',
+    portalRosterUnchanged: 'Список учасників уже актуальний.',
     portalRosterError: 'Не вдалося оновити список учасників з порталу. Перевірте ID турніру й повторіть спробу.',
+    portalRosterRemoveConfirm: 'Видалити цих учасників та їхні матчі з турніру?',
+    portalRosterResultsRemoved: 'Ці результати буде видалено.',
+    portalRosterConfirmButton: 'Видалити учасників',
     setupHint:
       'Кожна команда грає з кожною іншою один раз. Команди самі домовляються про час гри, а результати можна вносити в будь-якому порядку.',
     start: 'Створити матчі',

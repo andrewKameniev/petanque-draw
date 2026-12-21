@@ -25,11 +25,19 @@ import { replaceTeamInCompetition, TeamReplacementError } from '@/services/team-
 import { isClubCompetition, ClubEncounterError, CLUB_ERROR } from '@/services/club-encounter';
 import { isPortalClubTournament, planClubCompetitionChange } from '@/services/club-competition';
 import { planTournamentBWithdrawal } from '@/services/tournament-b-withdrawal';
-import { GRAND_ROUND_ROBIN, GRAND_ROUND_ROBIN_MAX_SCORE } from '@/services/tournament-systems';
+import {
+  GRAND_ROUND_ROBIN,
+  GRAND_ROUND_ROBIN_MAX_SCORE,
+  hasStartedGrandRoundRobin,
+} from '@/services/tournament-systems';
 import { drawGrandRoundRobinMatches } from '@/services/draw';
 import { createFinishedMatchResult } from '@/services/results';
 import { fetchPortalTournament } from '@/services/portal';
-import { canRefreshGrandRoundRobinRoster, planGrandRoundRobinRosterAppend } from '@/services/grand-round-robin-roster';
+import {
+  canRefreshGrandRoundRobinRoster,
+  nextGrandRoundRobinRevision,
+  planGrandRoundRobinRoster,
+} from '@/services/grand-round-robin-roster';
 
 export const SUPER_ADMIN_EMAIL = 'nemo15.alex@gmail.com';
 
@@ -570,27 +578,55 @@ export const useMainStore = defineStore('main', {
         throw new TeamReplacementError('Only an owner or admin can replace teams', 'REPLACEMENT_FORBIDDEN');
       }
 
-      const { data, prefix } = this._getTarget();
+      const { data, prefix, group } = this._getTarget();
       if (isClubCompetition(data)) throw new ClubEncounterError(CLUB_ERROR.LOCKED);
-      const result = replaceTeamInCompetition(data, oldTitle, portalTeam);
+      let source = data;
+      let rosterRevision;
+      if (canRefreshGrandRoundRobinRoster(data)) {
+        const uid = this.user.uid;
+        const tournament = this.currentTournament;
+        const snapshot = await tournamentService.getOne(tournament._ownerUid || uid, this.currentTournamentIndex);
+        const record = snapshot.val();
+        source = getTournamentStorageTarget(record, group, { allowFallback: false }).data;
+        if (
+          this.user?.uid !== uid ||
+          this.currentTournament !== tournament ||
+          this._getTarget().data !== data ||
+          !this.isOwnerOrAdmin ||
+          !canRefreshGrandRoundRobinRoster(source)
+        )
+          throw new TeamReplacementError('The roster changed during replacement', 'REPLACEMENT_STALE');
+        rosterRevision = nextGrandRoundRobinRevision(record, prefix);
+      }
+      const result = replaceTeamInCompetition(source, oldTitle, portalTeam);
       if (!Object.keys(result.updates).length) return result;
 
       const previousValues = Object.fromEntries(result.changedTopLevelPaths.map((path) => [path, data[path]]));
-      result.changedTopLevelPaths.forEach((path) => {
-        data[path] = result.competition[path];
-      });
+      if (!rosterRevision) {
+        result.changedTopLevelPaths.forEach((path) => {
+          data[path] = result.competition[path];
+        });
+      }
 
       const updates = Object.fromEntries(
         Object.entries(result.updates).map(([path, value]) => [`${prefix}${path}`, value]),
       );
+      if (rosterRevision) updates.portalRosterRevision = rosterRevision;
 
       try {
         await this._syncPaths(updates);
       } catch (error) {
-        Object.entries(previousValues).forEach(([path, value]) => {
-          data[path] = value;
-        });
+        if (!rosterRevision) {
+          Object.entries(previousValues).forEach(([path, value]) => {
+            data[path] = value;
+          });
+        }
         throw error;
+      }
+      if (rosterRevision) {
+        Object.entries(previousValues).forEach(([path, value]) => {
+          if (data[path] === value) data[path] = result.competition[path];
+        });
       }
 
       try {
@@ -614,7 +650,13 @@ export const useMainStore = defineStore('main', {
     },
     selectGrandRoundRobin() {
       const { data } = this._getTarget();
-      if (this.isOwnerOrAdmin && data && !data.games?.length && !isClubCompetition(data)) {
+      if (
+        this.isOwnerOrAdmin &&
+        data &&
+        !data.games?.length &&
+        !hasStartedGrandRoundRobin(data) &&
+        !isClubCompetition(data)
+      ) {
         data.system = GRAND_ROUND_ROBIN;
       }
     },
@@ -624,7 +666,7 @@ export const useMainStore = defineStore('main', {
         !this.user?.uid ||
         !this.isOwnerOrAdmin ||
         data?.system !== GRAND_ROUND_ROBIN ||
-        data.games?.length ||
+        hasStartedGrandRoundRobin(data) ||
         !(data.teams?.length >= 3) ||
         isClubCompetition(data)
       ) {
@@ -654,7 +696,7 @@ export const useMainStore = defineStore('main', {
       data.tournamentIsStarted = true;
       return true;
     },
-    async refreshGrandRoundRobinRoster(portalIdInput) {
+    async refreshGrandRoundRobinRoster(portalIdInput, confirmRemoval) {
       const uid = this.user?.uid;
       const tournamentId = this.currentTournamentIndex;
       const tournament = this.currentTournament;
@@ -679,11 +721,13 @@ export const useMainStore = defineStore('main', {
         const remoteRecord = snapshot.val();
         const remote = getTournamentStorageTarget(remoteRecord, group, { allowFallback: false });
         const remotePortalId = remoteRecord?.portalIdTournament || remote.data?.portalIdTournament;
+        const isCurrent = () =>
+          this.user?.uid === uid &&
+          this.currentTournament === tournament &&
+          this._getTarget().data === data &&
+          this.isOwnerOrAdmin;
         if (
-          this.user?.uid !== uid ||
-          this.currentTournament !== tournament ||
-          this._getTarget().data !== data ||
-          !this.isOwnerOrAdmin ||
+          !isCurrent() ||
           !canRefreshGrandRoundRobinRoster(data) ||
           !canRefreshGrandRoundRobinRoster(remote.data) ||
           (remotePortalId && String(remotePortalId).trim() !== portalId)
@@ -691,50 +735,82 @@ export const useMainStore = defineStore('main', {
           return null;
         }
 
-        const { teams, games } = remote.data;
-        const { newTeams, newMatches } = planGrandRoundRobinRosterAppend(teams, imported.teams);
-        if (!newTeams.length && remotePortalId) return 0;
+        const { newTeams, newMatches, removedTeams, removedResults, nextTeams, nextMatches } =
+          planGrandRoundRobinRoster(remote.data, imported.teams);
+        const changes = { added: newTeams.length, removed: removedTeams.length };
+        if (!changes.added && !changes.removed && remotePortalId) return changes;
+        if (changes.removed && !(await confirmRemoval?.({ removedTeams, removedResults }))) return null;
+        if (!isCurrent() || !canRefreshGrandRoundRobinRoster(data)) return null;
 
-        const rosterRevision = {
-          version: (remoteRecord.portalRosterRevision?.version ?? 0) + 1,
-          operation: globalThis.crypto.randomUUID(),
-          competition: remote.prefix.slice(0, -1) || 'legacy',
-        };
+        const rosterRevision = nextGrandRoundRobinRevision(remoteRecord, remote.prefix);
         const paths = { portalRosterRevision: rosterRevision };
         if (!remotePortalId) paths.portalIdTournament = portalId;
-        newTeams.forEach((team, index) => {
-          paths[`${remote.prefix}teams/${teams.length + index}`] = team;
-        });
-        newMatches.forEach((match, index) => {
-          paths[`${remote.prefix}games/0/${games[0].length + index}`] = match;
-        });
-
-        await this._syncPaths(paths);
-        if (!tournament.portalIdTournament && !data.portalIdTournament) tournament.portalIdTournament = portalId;
-        if (canRefreshGrandRoundRobinRoster(data)) {
-          data.teams.push(...[...teams, ...newTeams].slice(data.teams.length));
-          data.games[0].push(...[...games[0], ...newMatches].slice(data.games[0].length));
+        if (changes.removed) {
+          paths[`${remote.prefix}teams`] = nextTeams.length ? nextTeams : null;
+          paths[`${remote.prefix}games/0`] = nextMatches.length ? nextMatches : null;
+          paths[`${remote.prefix}tournamentIsStarted`] = true;
+        } else {
+          newTeams.forEach((team, index) => {
+            paths[`${remote.prefix}teams/${(remote.data.teams?.length ?? 0) + index}`] = team;
+          });
+          newMatches.forEach((match, index) => {
+            paths[`${remote.prefix}games/0/${(remote.data.games?.[0]?.length ?? 0) + index}`] = match;
+          });
         }
-        return newTeams.length;
+
+        const previousTeams = data.teams;
+        const previousGames = data.games;
+        await this._syncPaths(paths);
+        if (!isCurrent()) return null;
+        if (!tournament.portalIdTournament && !data.portalIdTournament) tournament.portalIdTournament = portalId;
+        if (changes.added || changes.removed) {
+          if (data.teams === previousTeams) data.teams = nextTeams;
+          if (data.games === previousGames) data.games = nextMatches.length ? [nextMatches] : [];
+          if (changes.removed) data.tournamentIsStarted = true;
+        }
+        return changes;
       } finally {
         this._portalRosterRefreshPending = false;
       }
     },
     async saveGrandRoundRobinResult(gameIndex, scores) {
-      const { data, prefix } = this._getTarget();
-      if (!this.user?.uid || data?.system !== GRAND_ROUND_ROBIN || data.tournamentIsFinished) return false;
+      const { data, prefix, group } = this._getTarget();
+      const uid = this.user?.uid;
+      const tournament = this.currentTournament;
+      if (!uid || !canRefreshGrandRoundRobinRoster(data)) return false;
       const game = data.games?.[0]?.[gameIndex];
       if (!game) return false;
-      const result = createFinishedMatchResult(game, scores, GRAND_ROUND_ROBIN_MAX_SCORE, new Date().toISOString());
-      if (!result) return false;
       try {
-        await this._syncPaths({ [`${prefix}games/0/${gameIndex}`]: result });
+        const snapshot = await tournamentService.getOne(tournament._ownerUid || uid, this.currentTournamentIndex);
+        const record = snapshot.val();
+        const remote = getTournamentStorageTarget(record, group, { allowFallback: false }).data;
+        const remoteGame = remote?.games?.[0]?.[gameIndex];
+        if (
+          this.user?.uid !== uid ||
+          this.currentTournament !== tournament ||
+          this._getTarget().data !== data ||
+          !canRefreshGrandRoundRobinRoster(remote) ||
+          remoteGame?.team_1 !== game.team_1 ||
+          remoteGame?.team_2 !== game.team_2
+        )
+          return false;
+        const result = createFinishedMatchResult(
+          remoteGame,
+          scores,
+          GRAND_ROUND_ROBIN_MAX_SCORE,
+          new Date().toISOString(),
+        );
+        if (!result) return false;
+        await this._syncPaths({
+          portalRosterRevision: nextGrandRoundRobinRevision(record, prefix),
+          [`${prefix}games/0/${gameIndex}`]: result,
+        });
+        // A live snapshot may already have applied this result or a later edit.
+        if (data.games?.[0]?.[gameIndex] === game) data.games[0][gameIndex] = result;
+        return true;
       } catch {
         return false;
       }
-      // A live snapshot may already have applied this result or a later edit.
-      if (data.games?.[0]?.[gameIndex] === game) data.games[0][gameIndex] = result;
-      return true;
     },
     startRound() {
       const { data, prefix } = this._getTarget();

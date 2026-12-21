@@ -459,8 +459,12 @@ export default {
   grandRoundRobin: {
     refreshPortalRoster: 'Refresh roster from Portal',
     portalRosterAdded: '{count} new participant added. | {count} new participants added.',
-    portalRosterUnchanged: 'No new registrations on the Portal.',
-    portalRosterError: 'Could not refresh the roster from the Portal. Check the tournament ID and try again.',
+    portalRosterRemoved: '{count} participant removed. | {count} participants removed.',
+    portalRosterUnchanged: 'The roster is up to date.',
+    portalRosterError: 'Could not refresh the roster. Check the Portal tournament ID and try again.',
+    portalRosterRemoveConfirm: 'Remove these participants and their matches from the tournament?',
+    portalRosterResultsRemoved: 'These results will be deleted.',
+    portalRosterConfirmButton: 'Remove participants',
     setupHint:
       'Each team plays every other team once. Teams arrange their own matches and results can be entered in any order.',
     start: 'Generate matches',

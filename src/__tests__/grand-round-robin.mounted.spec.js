@@ -48,6 +48,7 @@ describe('Grand Round Robin', () => {
       name: 'Monthly League',
       main: createTournamentData({ teams, preferences: { maxScore: 21 } }),
     };
+    get.mockImplementation(async () => ({ val: () => JSON.parse(JSON.stringify(store.currentTournament)) }));
   });
 
   it('generates all matches and saves and corrects scores out of order through the editor', async () => {
@@ -213,6 +214,110 @@ describe('Grand Round Robin', () => {
     expect(wrapper.find('form input[pattern]').exists()).toBe(false);
     expect(update.mock.calls).toHaveLength(writeCount);
     expect(matches).toHaveLength(21);
+    wrapper.unmount();
+  });
+
+  it('lists removed participants and their results, then removes them only after confirmation', async () => {
+    store.currentTournament.portalIdTournament = '42';
+    store.activeTournament.teams.slice(0, 3).forEach((team, index) => {
+      team.portalTeamId = index + 1;
+    });
+    store.selectGrandRoundRobin();
+    await store.startGrandRoundRobin();
+    await store.saveGrandRoundRobinResult(0, { score1: 13, score2: 0 });
+    await store.saveGrandRoundRobinResult(8, { score1: 13, score2: 5 });
+    update.mockClear();
+    fetchPortalTournament.mockResolvedValue({
+      teams: [
+        { id: '3', name: 'Renamed Charlie' },
+        { id: 6, name: 'Foxtrot' },
+      ],
+    });
+
+    const wrapper = mount(Tournament, { global: { ...global, plugins: [pinia] } });
+    await wrapper.get('#tab-teams').trigger('click');
+    const refresh = async () => {
+      await wrapper.get('form').trigger('submit');
+      await flushPromises();
+    };
+    await refresh();
+    const dialog = wrapper.get('.confirm-dialog');
+    expect(dialog.text()).toContain('Alpha');
+    expect(dialog.text()).toContain('Bravo');
+    expect(dialog.text()).toMatch(/13\s*[–-]\s*0/);
+    expect(update).not.toHaveBeenCalled();
+    expect(store.activeTournament.teams).toHaveLength(5);
+    await dialog.get('.confirm-dialog__btn--cancel').trigger('click');
+    await flushPromises();
+    expect(update).not.toHaveBeenCalled();
+
+    await refresh();
+    await wrapper.get('[data-testid="btn-confirm-portal-roster-removal"]').trigger('click');
+    await flushPromises();
+    const {
+      teams: remainingTeams,
+      games: [remainingMatches],
+    } = store.activeTournament;
+    expect(remainingTeams.map(({ title }) => title)).toEqual(['Charlie', 'Delta', 'Echo', 'Foxtrot']);
+    expect(remainingMatches).toHaveLength(6);
+    expect(remainingMatches).toContainEqual(
+      expect.objectContaining({
+        team_1: 'Charlie',
+        team_2: 'Echo',
+        team_1_score: 13,
+        team_2_score: 5,
+        status: 'finished',
+      }),
+    );
+    expect(
+      remainingMatches.every(({ team_1, team_2 }) =>
+        [team_1, team_2].every((title) => remainingTeams.some((team) => team.title === title)),
+      ),
+    ).toBe(true);
+    expect(update.mock.lastCall[1]).toMatchObject({
+      'owner/tournaments/league/main/teams': remainingTeams,
+      'publicTournaments/owner/league/record/main/games/0': remainingMatches,
+    });
+    wrapper.unmount();
+  });
+
+  it('asks before removing unscored registrations and lets an empty tournament refresh again', async () => {
+    store.currentTournament.portalIdTournament = '42';
+    store.activeTournament.teams.forEach((team, index) => {
+      team.portalTeamId = index + 1;
+    });
+    store.selectGrandRoundRobin();
+    await store.startGrandRoundRobin();
+    fetchPortalTournament.mockResolvedValue({ teams: [] });
+
+    const wrapper = mount(Tournament, { global: { ...global, plugins: [pinia] } });
+    await wrapper.get('#tab-teams').trigger('click');
+    const refresh = async () => {
+      await wrapper.get('form').trigger('submit');
+      await flushPromises();
+    };
+    await refresh();
+    const dialog = wrapper.get('.confirm-dialog');
+    expect(dialog.findAll('li').map((item) => item.text())).toEqual(['Alpha', 'Bravo', 'Charlie', 'Delta', 'Echo']);
+    expect(dialog.text()).not.toContain('grandRoundRobin.portalRosterResultsRemoved');
+    expect(store.activeTournament.teams).toHaveLength(5);
+    await dialog.get('[data-testid="btn-confirm-portal-roster-removal"]').trigger('click');
+    await flushPromises();
+    expect(store.activeTournament).toMatchObject({ teams: [], games: [], tournamentIsStarted: true });
+    expect(update.mock.lastCall[1]).toMatchObject({
+      'owner/tournaments/league/main/teams': null,
+      'owner/tournaments/league/main/games/0': null,
+      'publicTournaments/owner/league/record/main/teams': null,
+      'publicTournaments/owner/league/record/main/games/0': null,
+    });
+    fetchPortalTournament.mockResolvedValue({
+      teams: [
+        { id: 7, name: 'Golf' },
+        { id: 8, name: 'Hotel' },
+      ],
+    });
+    await refresh();
+    expect(store.activeTournament.games[0]).toMatchObject([{ team_1: 'Golf', team_2: 'Hotel' }]);
     wrapper.unmount();
   });
 

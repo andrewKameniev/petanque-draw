@@ -146,6 +146,41 @@ describeWithDatabaseEmulator('public tournament projection rules', () => {
     },
   );
 
+  it('lets a scorer save a result and rejects a roster removal planned before that score', async () => {
+    const path = 'owner-1/tournaments/league';
+    const match = { team_1: 'Alpha', team_2: 'Bravo', status: 'not_started' };
+    const teams = [{ title: 'Alpha' }, { title: 'Bravo' }];
+    const main = { system: 'grandRoundRobin', tournamentIsStarted: true, teams, games: [[match]] };
+    await seed(path, { main, collaborators: { scorer: { role: 'scorer' } } });
+    const owner = ref(databaseFor('owner-1'), path);
+    const scorer = ref(databaseFor('scorer'), path);
+    const revision = (version, operation) => ({ version, operation, competition: 'main' });
+    const removal = (version) => ({
+      portalRosterRevision: revision(version, 'remove-alpha'),
+      'main/teams': [teams[1]],
+      'main/games/0': null,
+    });
+    const score = { ...match, team_1_score: 13, team_2_score: 0, status: 'finished' };
+
+    await assertFails(update(scorer, removal(1)));
+    await assertSucceeds(
+      update(scorer, {
+        portalRosterRevision: revision(1, 'score-alpha'),
+        'main/games/0/0': score,
+      }),
+    );
+    await assertFails(update(owner, removal(1)));
+    expect((await get(owner)).child('main/games/0/0').val()).toEqual(score);
+    await assertSucceeds(update(owner, removal(2)));
+    await assertFails(
+      update(scorer, {
+        portalRosterRevision: revision(2, 'stale-score'),
+        'main/games/0/0': score,
+      }),
+    );
+    expect((await get(owner)).child('main/games').exists()).toBe(false);
+  });
+
   it.each(['legacy', 'envelope'])('allows club writes only for owner/admin in a %s record', async (shape) => {
     const tournament = makeClubTournament();
     const record = shape === 'legacy' ? tournament : { main: tournament };

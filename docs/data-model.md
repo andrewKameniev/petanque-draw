@@ -21,7 +21,7 @@ with optional Tournament B data under `tournamentB`.
   createdAt,
   tournamentMessage,
   portalIdTournament,
-  portalRosterRevision?,        // internal Grand Round Robin roster refresh marker
+  portalRosterRevision?,        // internal Grand Round Robin roster and result revision
   collaborators,
   activeGroup: "A" | "B",
   main: CompetitionData,

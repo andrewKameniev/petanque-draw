@@ -1,13 +1,14 @@
 <template>
-  <Modal @close-modal="$emit('cancel')">
-    <div class="confirm-dialog">
+  <Modal :title="title" @close-modal="$emit('cancel')">
+    <div class="confirm-dialog" :class="{ 'confirm-dialog--titled': title }">
       <p class="confirm-dialog__text">{{ message }}</p>
       <slot />
       <div class="confirm-dialog__actions">
-        <button class="confirm-dialog__btn confirm-dialog__btn--cancel" @click="$emit('cancel')">
+        <button type="button" class="confirm-dialog__btn confirm-dialog__btn--cancel" @click="$emit('cancel')">
           {{ cancelLabel }}
         </button>
         <button
+          type="button"
           class="confirm-dialog__btn confirm-dialog__btn--confirm"
           :data-testid="confirmTestId"
           @click="$emit('confirm')"
@@ -27,6 +28,7 @@ export default {
   components: { Modal },
   emits: ['confirm', 'cancel'],
   props: {
+    title: { type: String, default: '' },
     message: { type: String, required: true },
     confirmLabel: { type: String, required: true },
     cancelLabel: { type: String, required: true },
@@ -45,6 +47,19 @@ export default {
   color: var(--color-text);
   line-height: 1.5;
   margin-bottom: 1.25rem;
+}
+
+.confirm-dialog--titled {
+  display: grid;
+  gap: 0.875rem;
+  padding: 0;
+}
+
+.confirm-dialog--titled .confirm-dialog__text {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: 0.9375rem;
+  line-height: 1.4;
 }
 
 .confirm-dialog__actions {
@@ -83,5 +98,14 @@ export default {
 .confirm-dialog__btn--confirm:hover {
   background: var(--color-btn-dark-hover);
   border-color: var(--color-btn-dark-hover);
+}
+
+@media (max-width: 420px) {
+  .confirm-dialog--titled .confirm-dialog__btn {
+    flex: 1;
+    min-width: 0;
+    padding-inline: 0.5rem;
+    overflow-wrap: anywhere;
+  }
 }
 </style>

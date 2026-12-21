@@ -1,17 +1,51 @@
 <template>
-  <div class="team-replacement-panel" data-testid="team-replacement-panel">
-    <div class="team-replacement-panel__copy">
-      <strong>{{ $t('teams.replaceTeam') }}</strong>
-      <span>{{ $t('teams.replaceTeamHint') }}</span>
+  <section class="team-replacement-panel" data-testid="team-replacement-panel">
+    <h3 class="team-replacement-panel__title">{{ $t('teams.portalSync') }}</h3>
+    <form
+      v-if="showRosterRefresh"
+      class="team-replacement-panel__row"
+      @submit.prevent="$emit('refresh-roster', rosterPortalId)"
+    >
+      <p class="team-replacement-panel__copy">{{ $t('grandRoundRobin.refreshPortalRosterHint') }}</p>
+      <div class="team-replacement-panel__controls">
+        <input
+          v-if="!portalTournamentId"
+          v-model.trim="rosterPortalId"
+          class="team-replacement__control"
+          type="text"
+          inputmode="numeric"
+          pattern="[1-9][0-9]*"
+          required
+          :disabled="refreshingRoster"
+          :aria-label="$t('common.portalTournamentId')"
+          :placeholder="$t('common.portalTournamentId')"
+        />
+        <button
+          class="team-replacement-panel__button"
+          type="submit"
+          data-testid="btn-refresh-portal-roster"
+          :disabled="refreshingRoster"
+        >
+          <RefreshCw :size="16" aria-hidden="true" />
+          {{ $t(refreshingRoster ? 'teams.importing' : 'grandRoundRobin.refreshPortalRoster') }}
+        </button>
+      </div>
+    </form>
+    <div class="team-replacement-panel__row">
+      <p class="team-replacement-panel__copy">{{ $t('teams.replaceTeamHint') }}</p>
+      <button
+        class="team-replacement-panel__button team-replacement__button--secondary"
+        type="button"
+        data-testid="team-replacement-open"
+        @click="openDialog"
+      >
+        {{ $t('teams.replaceTeam') }}
+      </button>
     </div>
-    <button class="team-replacement-panel__open" type="button" data-testid="team-replacement-open" @click="openDialog">
-      {{ $t('teams.replaceTeam') }}
-    </button>
-  </div>
+  </section>
 
-  <Modal v-if="dialogOpen && !confirmOpen" @close-modal="closeDialog">
+  <Modal v-if="dialogOpen && !confirmOpen" :title="$t('teams.replaceTeamDialogTitle')" @close-modal="closeDialog">
     <form class="team-replacement" data-testid="team-replacement-modal" @submit.prevent="loadPortalTeams">
-      <h3 class="team-replacement__title">{{ $t('teams.replaceTeamDialogTitle') }}</h3>
       <p class="team-replacement__description">{{ $t('teams.replaceTeamDialogHint') }}</p>
 
       <label class="team-replacement__label" for="team-replacement-portal-id">
@@ -132,6 +166,7 @@
 
   <ConfirmDialog
     v-if="confirmOpen"
+    :title="$t('teams.replaceTeamDialogTitle')"
     :message="confirmationMessage"
     :confirm-label="$t('teams.confirmTeamReplacement')"
     :cancel-label="$t('common.cancel')"
@@ -142,6 +177,7 @@
 </template>
 
 <script>
+import { RefreshCw } from 'lucide-vue-next';
 import Modal from '@/components/Modal';
 import ConfirmDialog from '@/components/partials/ConfirmDialog';
 import { fetchPortalTeams } from '@/services/portal';
@@ -149,18 +185,21 @@ import { formatTeamRating } from '@/services/tournament-presentation';
 
 export default {
   name: 'TeamReplacementPanel',
-  components: { ConfirmDialog, Modal },
+  components: { ConfirmDialog, Modal, RefreshCw },
   props: {
     teams: { type: Array, default: () => [] },
     portalTournamentId: { type: [String, Number], default: null },
+    showRosterRefresh: { type: Boolean, default: false },
+    refreshingRoster: { type: Boolean, default: false },
   },
-  emits: ['replace'],
+  emits: ['replace', 'refresh-roster'],
   data() {
     return {
       dialogOpen: false,
       confirmOpen: false,
       loading: false,
       loadError: '',
+      rosterPortalId: '',
       portalId: this.portalTournamentId == null ? '' : String(this.portalTournamentId),
       portalTeams: [],
       portalTeamsLoaded: false,
@@ -283,32 +322,46 @@ export default {
 
 <style scoped>
 .team-replacement-panel {
-  display: flex;
-  gap: 1rem;
-  align-items: center;
-  justify-content: space-between;
-  padding: 0.85rem 1rem;
+  padding: 0.875rem 1rem;
   margin-bottom: 1rem;
   background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: 12px;
 }
 
-.team-replacement-panel__copy {
-  display: flex;
-  flex-direction: column;
-  gap: 0.15rem;
-  min-width: 0;
+.team-replacement-panel .team-replacement-panel__title {
+  margin: 0 0 0.625rem;
   color: var(--color-text);
+  font-size: 1rem;
+  font-weight: 700;
 }
 
-.team-replacement-panel__copy span {
+.team-replacement-panel__row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(12rem, 35%);
+  gap: 0.75rem 1.25rem;
+  align-items: center;
+}
+
+.team-replacement-panel__row + .team-replacement-panel__row {
+  padding-top: 0.75rem;
+  margin-top: 0.75rem;
+  border-top: 1px solid var(--color-border-light);
+}
+
+.team-replacement-panel__controls {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.team-replacement-panel__row .team-replacement-panel__copy {
+  margin: 0;
   color: var(--color-text-secondary);
-  font-size: 0.85rem;
-  line-height: 1.35;
+  font-size: 0.9rem;
+  line-height: 1.4;
 }
 
-.team-replacement-panel__open,
+.team-replacement-panel__button,
 .team-replacement__button {
   padding: 0.55rem 0.9rem;
   color: var(--color-btn-text);
@@ -325,24 +378,29 @@ export default {
     opacity 0.15s;
 }
 
-.team-replacement-panel__open:hover,
+.team-replacement-panel__button:not(.team-replacement__button--secondary):hover:not(:disabled),
 .team-replacement__button--primary:hover:not(:disabled) {
   background: var(--color-primary-light);
   border-color: var(--color-primary-light);
+}
+
+.team-replacement-panel__button {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.5rem;
+  white-space: normal;
+}
+
+.team-replacement-panel__button svg {
+  flex-shrink: 0;
 }
 
 .team-replacement {
   display: flex;
   flex-direction: column;
   gap: 0.65rem;
-}
-
-.team-replacement__title {
-  padding-right: 2.25rem;
-  margin: 0;
-  color: var(--color-text);
-  font-size: 1.25rem;
-  font-weight: 700;
 }
 
 .team-replacement__description {
@@ -385,6 +443,7 @@ export default {
   flex: 1;
 }
 
+.team-replacement-panel__button:disabled,
 .team-replacement__button:disabled {
   cursor: not-allowed;
   opacity: 0.5;
@@ -501,13 +560,9 @@ export default {
 }
 
 @media (max-width: 600px) {
-  .team-replacement-panel {
-    align-items: stretch;
-    flex-direction: column;
-  }
-
-  .team-replacement-panel__open {
-    width: 100%;
+  .team-replacement-panel__row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.5rem;
   }
 
   .team-replacement__portal-row {
@@ -525,11 +580,15 @@ export default {
   }
 
   .team-replacement__actions {
-    flex-direction: column-reverse;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .team-replacement__button {
     width: 100%;
+    padding-inline: 0.5rem;
+    overflow-wrap: anywhere;
+    white-space: normal;
   }
 }
 </style>

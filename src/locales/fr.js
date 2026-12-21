@@ -142,6 +142,7 @@ export default {
     tournamentIdShort: 'ID',
     importPortal: 'Importer depuis le portail',
     importPortalShort: 'Importer',
+    portalSync: 'Synchronisation avec le portail',
     importing: 'Importation...',
     replaceTeam: 'Remplacer une équipe',
     replaceTeamHint: 'Associer une équipe du portail sans perdre les matchs joués ni les statistiques.',
@@ -453,13 +454,14 @@ export default {
     removeHint: 'Cette action est irréversible',
   },
   grandRoundRobin: {
-    refreshPortalRoster: 'Actualiser les participants depuis le portail',
+    refreshPortalRoster: 'Actualiser les participants',
+    refreshPortalRosterHint: 'Ajoutez les nouvelles inscriptions et retirez les personnes désinscrites sur le portail.',
     portalRosterAdded: '{count} nouveau participant ajouté. | {count} nouveaux participants ajoutés.',
     portalRosterRemoved: '{count} participant retiré. | {count} participants retirés.',
     portalRosterUnchanged: 'La liste des participants est à jour.',
-    portalRosterRemoveConfirm: 'Retirer ces participants et leurs matchs du tournoi ?',
-    portalRosterResultsRemoved: 'Ces résultats seront supprimés.',
-    portalRosterConfirmButton: 'Retirer les participants',
+    portalRosterRemoveTitle: 'Retirer les participants',
+    portalRosterRemoveConfirm: 'Ces participants et leurs matchs seront retirés du tournoi.',
+    portalRosterResultsRemoved: 'Résultats à supprimer',
     portalRosterError:
       'Impossible d’actualiser la liste depuis le portail. Vérifiez l’identifiant du tournoi et réessayez.',
     setupHint:

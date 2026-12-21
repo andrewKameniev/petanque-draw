@@ -122,33 +122,6 @@
         <div class="content tabs-content" v-if="activeTab === 'teams'">
           <ClubRosterSetup v-if="isClub" :tournament="tournament" />
           <template v-else>
-            <form
-              v-if="canRefreshPortalRoster"
-              class="bottom-actions__row mb-4"
-              @submit.prevent="onRefreshPortalRoster"
-            >
-              <input
-                v-if="!portalRosterId"
-                v-model.trim="portalRosterIdInput"
-                class="input portal-roster-id"
-                type="text"
-                inputmode="numeric"
-                pattern="[1-9][0-9]*"
-                required
-                :disabled="refreshingPortalRoster"
-                :aria-label="$t('teams.tournamentId')"
-                :placeholder="$t('teams.tournamentId')"
-              />
-              <button
-                type="submit"
-                class="bottom-actions__btn bottom-actions__btn--purple-outline"
-                data-testid="btn-refresh-portal-roster"
-                :disabled="refreshingPortalRoster"
-              >
-                <RefreshCw :size="16" aria-hidden="true" />
-                {{ $t(refreshingPortalRoster ? 'teams.importing' : 'grandRoundRobin.refreshPortalRoster') }}
-              </button>
-            </form>
             <AddTeam
               v-if="
                 isOwnerOrAdmin &&
@@ -160,9 +133,13 @@
             />
             <TeamReplacementPanel
               v-if="isOwnerOrAdmin && tournamentStarted && tournament.system !== 'supermele'"
+              :key="currentTournamentIndex"
               :teams="tournament.teams || []"
               :portal-tournament-id="tournamentWrapper.portalIdTournament || tournament.portalIdTournament"
+              :show-roster-refresh="canRefreshPortalRoster"
+              :refreshing-roster="canRefreshPortalRoster && refreshingPortalRoster"
               @replace="onReplaceTeam"
+              @refresh-roster="onRefreshPortalRoster"
             />
             <TeamsList v-if="tournament.teams && tournament.teams.length" :activeRound="activeRound" />
             <div v-else class="mb-5 mt-5">{{ $t('common.please') }} {{ $t('teams.addTeamMessage') }}</div>
@@ -373,26 +350,32 @@
     />
     <ConfirmDialog
       v-if="portalRosterConfirmation"
+      :title="$t('grandRoundRobin.portalRosterRemoveTitle')"
       :message="$t('grandRoundRobin.portalRosterRemoveConfirm')"
-      :confirm-label="$t('grandRoundRobin.portalRosterConfirmButton')"
+      :confirm-label="$t('common.remove')"
       :cancel-label="$t('common.cancel')"
       confirm-test-id="btn-confirm-portal-roster-removal"
       @confirm="resolvePortalRosterConfirmation(true)"
       @cancel="resolvePortalRosterConfirmation(false)"
     >
-      <div class="content">
-        <ul>
+      <div class="portal-roster-review">
+        <ul class="portal-roster-review__list" role="list">
           <li v-for="team in portalRosterConfirmation.removedTeams" :key="team.title">{{ team.title }}</li>
         </ul>
-        <template v-if="portalRosterConfirmation.removedResults.length">
-          <p>{{ $t('grandRoundRobin.portalRosterResultsRemoved') }}</p>
-          <ul>
-            <li v-for="(match, index) in portalRosterConfirmation.removedResults" :key="index">
-              {{ match.team_1 }} · {{ match.team_1_score ?? '–' }} – {{ match.team_2_score ?? '–' }} ·
-              {{ match.team_2 }}
+        <section v-if="portalRosterConfirmation.removedResults.length">
+          <h3>{{ $t('grandRoundRobin.portalRosterResultsRemoved') }}</h3>
+          <ul class="portal-roster-review__list" role="list">
+            <li
+              v-for="(match, index) in portalRosterConfirmation.removedResults"
+              :key="index"
+              class="portal-roster-review__result"
+            >
+              <span>{{ match.team_1 }}</span>
+              <strong>{{ match.team_1_score ?? '–' }} – {{ match.team_2_score ?? '–' }}</strong>
+              <span>{{ match.team_2 }}</span>
             </li>
           </ul>
-        </template>
+        </section>
       </div>
     </ConfirmDialog>
     <PlayoffConfirmModal
@@ -531,7 +514,6 @@ export default {
       playoffTimeLimitEnabled: true,
       pendingClubImport: null,
       startingGrandRoundRobin: false,
-      portalRosterIdInput: '',
       portalRosterConfirmation: null,
       portalRosterViewActive: true,
       pinnedState: localStorage.getItem('petanqueDrawPinned'),
@@ -539,7 +521,6 @@ export default {
   },
   watch: {
     currentTournamentIndex() {
-      this.portalRosterIdInput = '';
       this.resolvePortalRosterConfirmation(false);
     },
     tournament() {
@@ -621,12 +602,9 @@ export default {
       'startGrandRoundRobin',
       'refreshGrandRoundRobinRoster',
     ]),
-    async onRefreshPortalRoster() {
+    async onRefreshPortalRoster(portalIdInput) {
       try {
-        const changes = await this.refreshGrandRoundRobinRoster(
-          this.portalRosterIdInput,
-          this.confirmPortalRosterRemoval,
-        );
+        const changes = await this.refreshGrandRoundRobinRoster(portalIdInput, this.confirmPortalRosterRemoval);
         if (!changes || !this.portalRosterViewActive) return;
         const { added, removed } = changes;
         const messages = [];
@@ -1389,9 +1367,6 @@ export default {
     canRefreshPortalRoster() {
       return !!this.user && this.isOwnerOrAdmin && canRefreshGrandRoundRobinRoster(this.tournament);
     },
-    portalRosterId() {
-      return this.tournamentWrapper.portalIdTournament || this.tournament.portalIdTournament;
-    },
     isGrandRoundRobin() {
       return this.tournament.system === GRAND_ROUND_ROBIN;
     },
@@ -1565,6 +1540,53 @@ export default {
 </script>
 
 <style scoped>
+.portal-roster-review {
+  display: grid;
+  gap: 0.875rem;
+}
+
+.portal-roster-review h3 {
+  margin-bottom: 0.375rem;
+  color: var(--color-text);
+  font-weight: 600;
+}
+
+.portal-roster-review__list {
+  margin: 0;
+  overflow: hidden;
+  color: var(--color-text);
+  list-style: none;
+  background: var(--color-surface-alt);
+  border: 1px solid var(--color-border-light);
+  border-radius: 8px;
+}
+
+.portal-roster-review__list li {
+  padding: 0.5rem 0.75rem;
+  overflow-wrap: anywhere;
+}
+
+.portal-roster-review__list li + li {
+  border-top: 1px solid var(--color-border-light);
+}
+
+.portal-roster-review__result {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  gap: 0.5rem;
+  align-items: center;
+  font-size: 0.875rem;
+}
+
+.portal-roster-review__result strong {
+  color: inherit;
+  font-variant-numeric: tabular-nums;
+}
+
+.portal-roster-review__result :last-child {
+  text-align: end;
+}
+
 .bottom-actions {
   display: flex;
   flex-direction: column;
@@ -1579,10 +1601,6 @@ export default {
   flex-wrap: wrap;
   align-items: center;
   gap: 0.5rem;
-}
-
-.portal-roster-id {
-  width: min(100%, 13rem);
 }
 
 .bottom-actions__tooltip-wrapper {

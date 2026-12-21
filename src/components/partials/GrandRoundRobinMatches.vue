@@ -20,13 +20,18 @@
         </span>
       </label>
     </div>
-    <PublicGameCard v-for="{ game, index } in visibleMatches" :key="index" :game="game" :hide-lane="true">
+    <PublicGameCard
+      v-for="game in visibleMatches"
+      :key="JSON.stringify([game.team_1, game.team_2])"
+      :game="game"
+      :hide-lane="true"
+    >
       <template v-if="canEdit" #actions>
         <button
           type="button"
           class="button is-small btn-purple-outline"
           :aria-label="`${scoreAction(game)} · ${game.team_1} / ${game.team_2}`"
-          @click="openEditor(index, $event.currentTarget)"
+          @click="openEditor(game, $event.currentTarget)"
         >
           {{ scoreAction(game) }}
         </button>
@@ -67,7 +72,7 @@ export default {
     return {
       participant: '',
       opponent: '',
-      editingIndex: null,
+      editingFixture: null,
       editorTrigger: null,
       saving: false,
       maxScore: GRAND_ROUND_ROBIN_MAX_SCORE,
@@ -100,17 +105,20 @@ export default {
       return this.participants.filter(({ title }) => title !== this.participant && titles.has(title));
     },
     visibleMatches() {
-      return this.matches
-        .map((game, index) => ({ game, index }))
-        .filter(({ game }) => {
-          const teams = [game.team_1, game.team_2];
-          return (
-            (!this.participant || teams.includes(this.participant)) && (!this.opponent || teams.includes(this.opponent))
-          );
-        });
+      return this.matches.filter((game) => {
+        const teams = [game.team_1, game.team_2];
+        return (
+          (!this.participant || teams.includes(this.participant)) && (!this.opponent || teams.includes(this.opponent))
+        );
+      });
     },
     canEdit() {
       return !this.readOnly && !this.tournament.tournamentIsFinished;
+    },
+    editingIndex() {
+      if (!this.editingFixture) return -1;
+      const { team_1, team_2 } = this.editingFixture;
+      return this.matches.findIndex((match) => match.team_1 === team_1 && match.team_2 === team_2);
     },
     editingMatch() {
       return this.matches[this.editingIndex];
@@ -119,6 +127,15 @@ export default {
   watch: {
     participant() {
       this.opponent = '';
+    },
+    participants(participants) {
+      if (this.participant && !participants.some(({ title }) => title === this.participant)) this.participant = '';
+    },
+    opponents(opponents) {
+      if (this.opponent && !opponents.some(({ title }) => title === this.opponent)) this.opponent = '';
+    },
+    editingMatch(match) {
+      if (!match) this.closeEditor();
     },
   },
   mounted() {
@@ -132,13 +149,13 @@ export default {
     scoreAction(game) {
       return this.$t(game.status === 'finished' ? 'results.editResult' : 'grandRoundRobin.enterScore');
     },
-    openEditor(index, trigger) {
-      this.editingIndex = index;
+    openEditor(game, trigger) {
+      this.editingFixture = { team_1: game.team_1, team_2: game.team_2 };
       this.editorTrigger = trigger;
     },
     closeEditor() {
       if (this.saving) return;
-      this.editingIndex = null;
+      this.editingFixture = null;
       this.editorTrigger?.focus();
       this.editorTrigger = null;
     },
@@ -147,7 +164,7 @@ export default {
       this.saving = true;
       const saved = await this.saveGrandRoundRobinResult(this.editingIndex, scores);
       this.saving = false;
-      if (saved) this.closeEditor();
+      if (saved || !this.editingMatch) this.closeEditor();
     },
   },
 };

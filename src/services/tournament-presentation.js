@@ -1,6 +1,6 @@
 import { formatSwissDescription, pluralizeRounds } from '@/helpers';
 import { getDoubleEliminationParticipantCount } from '@/services/playoff';
-import { GRAND_ROUND_ROBIN } from '@/services/tournament-systems';
+import { GRAND_ROUND_ROBIN, hasStartedGrandRoundRobin } from '@/services/tournament-systems';
 
 export function getActiveRound(tournament) {
   if (!tournament?.games?.length) return 1;
@@ -28,7 +28,7 @@ export function getTournamentPhase(tournament) {
   }
   if (tournament.playOff || tournament.playOffBracket) return 'playoff';
   if (tournament.cadrage) return 'cadrage';
-  if (tournament.system === GRAND_ROUND_ROBIN) return tournament.games?.length ? 'matches' : 'idle';
+  if (tournament.system === GRAND_ROUND_ROBIN) return hasStartedGrandRoundRobin(tournament) ? 'matches' : 'idle';
   if (tournament.roundIsActive || tournament.games?.length) return 'rounds';
   return 'idle';
 }
